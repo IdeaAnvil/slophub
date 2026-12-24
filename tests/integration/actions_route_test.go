@@ -16,7 +16,9 @@ import (
 	"gitea.dev/models/unittest"
 	user_model "gitea.dev/models/user"
 	"gitea.dev/modules/setting"
+	"gitea.dev/modules/test"
 	actions_web "gitea.dev/routers/web/repo/actions"
+	"gitea.dev/tests"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -329,4 +331,80 @@ func insertBeansWithExplicitIDs(t *testing.T, table string, beans ...any) {
 	}
 	require.NoError(t, db.Insert(ctx, beans...))
 	require.NoError(t, committer.Commit())
+}
+
+func TestPullActions(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+	const base = "/user2/repo1/pulls/3/actions"
+	session := loginUser(t, "user2")
+	run := &actions_model.ActionRun{
+		RepoID: 1, OwnerID: 2, Index: 501, WorkflowID: "tests.yml", TriggerUserID: 2,
+		Ref: "refs/pull/3/head", Event: "pull_request", TriggerEvent: "pull_request",
+		Status: actions_model.StatusFailure, Title: "Run unit tests", CommitSHA: "985f0301dba5e7b34be866819cd15ad3d8f508ee",
+	}
+	require.NoError(t, db.Insert(t.Context(), run))
+	previous := &actions_model.ActionRunAttempt{RepoID: 1, RunID: run.ID, TriggerUserID: 2, Attempt: 1, Status: actions_model.StatusFailure}
+	latest := &actions_model.ActionRunAttempt{RepoID: 1, RunID: run.ID, TriggerUserID: 2, Attempt: 2, Status: actions_model.StatusFailure}
+	require.NoError(t, db.Insert(t.Context(), previous, latest))
+	run.LatestAttemptID = latest.ID
+	_, err := db.GetEngine(t.Context()).ID(run.ID).Cols("latest_attempt_id").Update(run)
+	require.NoError(t, err)
+	job := &actions_model.ActionRunJob{RepoID: 1, RunID: run.ID, RunAttemptID: run.LatestAttemptID, Name: "Unit tests", Status: actions_model.StatusFailure}
+	require.NoError(t, db.Insert(t.Context(), job))
+	require.NoError(t, db.Insert(t.Context(), &actions_model.ActionRunJob{RepoID: 1, RunID: run.ID, RunAttemptID: previous.ID, Name: "Previous attempt", Status: actions_model.StatusFailure}))
+	other := &actions_model.ActionRun{RepoID: 1, OwnerID: 2, Index: 502, WorkflowID: "other.yml", Ref: "refs/pull/2/head", CommitSHA: run.CommitSHA}
+	require.NoError(t, db.Insert(t.Context(), other))
+
+	push := &actions_model.ActionRun{
+		RepoID: 1, OwnerID: 2, Index: 503, WorkflowID: "lint.yml", TriggerUserID: 2, Title: "Lint source files",
+		Ref: "refs/heads/branch2", Event: "push", TriggerEvent: "push", CommitSHA: run.CommitSHA, Status: actions_model.StatusSuccess,
+	}
+	require.NoError(t, db.Insert(t.Context(), push))
+	require.NoError(t, db.Insert(t.Context(), &actions_model.ActionRunJob{RepoID: 1, RunID: push.ID, Name: "ESLint", Status: actions_model.StatusSuccess}))
+	require.NoError(t, db.Insert(t.Context(), &actions_model.ActionRun{RepoID: 1, OwnerID: 2, Index: 504, WorkflowID: "unrelated.yml", Ref: "refs/heads/master", Event: "push", CommitSHA: run.CommitSHA}))
+
+	runURL := fmt.Sprintf("%s/runs/%d", base, run.ID)
+	jobURL := fmt.Sprintf("%s/jobs/%d", runURL, job.ID)
+	for _, page := range []string{base, base + "/list"} {
+		resp := session.MakeRequest(t, NewRequest(t, "GET", page), http.StatusOK)
+		list := NewHTMLParser(t, resp.Body).doc.Find("#pull-action-list")
+		assert.Contains(t, list.Find("a[href='"+runURL+"']").Text(), "tests.yml")
+		assert.Contains(t, list.Find("a[href='"+jobURL+"']").Text(), "Unit tests")
+		assert.NotContains(t, list.Text(), "Previous attempt")
+		assert.NotContains(t, list.Text(), "other.yml")
+		assert.Contains(t, list.Text(), "ESLint")
+		assert.NotContains(t, list.Text(), "unrelated.yml")
+	}
+	for _, page := range []string{runURL, jobURL, runURL + "/attempts/1"} {
+		resp := session.MakeRequest(t, NewRequest(t, "GET", page), http.StatusOK)
+		view := NewHTMLParser(t, resp.Body).doc.Find("#repo-action-view")
+		assert.Equal(t, runURL, view.AttrOr("data-pull-run-link", ""))
+		endpoint := view.AttrOr("data-actions-view-url", "")
+		assert.Equal(t, "/user2/repo1/actions"+page[len(base):], endpoint)
+		data := session.MakeRequest(t, NewRequest(t, "POST", endpoint), http.StatusOK)
+		response := DecodeJSON(t, data, &actions_web.ViewResponse{})
+		require.Len(t, response.State.Run.Jobs, 1)
+		if page == runURL+"/attempts/1" {
+			assert.Equal(t, "Previous attempt", response.State.Run.Jobs[0].Name)
+		} else {
+			assert.Equal(t, job.ID, response.State.Run.Jobs[0].ID)
+		}
+	}
+	session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/runs/%d", base, other.ID)), http.StatusNotFound)
+	session.MakeRequest(t, NewRequest(t, "GET", runURL+"/jobs/999999"), http.StatusNotFound)
+	const mergeSHA = "1a8823cd1a9549fde083f992f6b9b87a7ab74fb3"
+	for _, index := range []int64{2, 3} {
+		require.NoError(t, db.Insert(t.Context(), &actions_model.ActionRun{
+			RepoID: 1, OwnerID: 2, Index: 505 + index, WorkflowID: fmt.Sprintf("merged-%d.yml", index),
+			Ref: mergeSHA, CommitSHA: mergeSHA, Event: "pull_request", EventPayload: fmt.Sprintf(`{"number":%d}`, index),
+		}))
+	}
+	resp := session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/pulls/2/actions/list"), http.StatusOK)
+	assert.Contains(t, resp.Body.String(), "merged-2.yml")
+	assert.NotContains(t, resp.Body.String(), "merged-3.yml")
+
+	defer test.MockVariableValue(&setting.Actions.Enabled, false)()
+	for _, page := range []string{base, base + "/list", runURL, jobURL} {
+		session.MakeRequest(t, NewRequest(t, "GET", page), http.StatusNotFound)
+	}
 }

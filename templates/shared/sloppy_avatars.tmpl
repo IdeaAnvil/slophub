@@ -1,0 +1,19 @@
+<fieldset class="field sloppy-avatars">
+	<legend>Sloppy · {{ctx.Locale.Tr "settings.avatar"}}</legend>
+	<div class="tw-grid tw-gap-3">
+		{{range .SloppyAvatars}}
+			{{$name := ctx.Locale.Tr (printf "settings.sloppy_%s" .)}}
+			{{$src := printf "%s/img/sloppy-%s.png" AssetUrlPrefix .}}
+			{{if $.PageIsSignUp}}
+				<label title="{{$name}}">
+					<input type="radio" name="avatar_preset" value="{{.}}" {{if eq $.avatar_preset .}}checked{{end}}>
+					<img width="56" height="56" src="{{$src}}" alt="{{$name}}">
+				</label>
+			{{else}}
+				<button type="submit" class="btn" name="source" value="sloppy-{{.}}" title="{{$name}}" aria-pressed="{{eq $.CurrentSloppy .}}">
+					<img width="56" height="56" src="{{$src}}" alt="{{$name}}">
+				</button>
+			{{end}}
+		{{end}}
+	</div>
+</fieldset>

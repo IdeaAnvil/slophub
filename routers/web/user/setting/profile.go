@@ -42,12 +42,19 @@ const (
 	tplSettingsRepositories templates.TplName = "user/settings/repos"
 )
 
+func prepareProfileSettings(ctx *context.Context) {
+	disableGravatar := setting.Config().Picture.DisableGravatar.Value(ctx)
+	ctx.Data["PageIsSettingsProfile"] = true
+	ctx.Data["SloppyAvatars"] = user_model.SloppyAvatars
+	ctx.Data["AllowedUserVisibilityModes"] = setting.Service.AllowedUserVisibilityModesSlice.ToVisibleTypeSlice()
+	ctx.Data["DisableGravatar"] = disableGravatar
+	ctx.Data["CurrentSloppy"] = user_service.CurrentSloppyAvatar(ctx.Doer, disableGravatar)
+}
+
 // Profile render user's profile page
 func Profile(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("settings.profile")
-	ctx.Data["PageIsSettingsProfile"] = true
-	ctx.Data["AllowedUserVisibilityModes"] = setting.Service.AllowedUserVisibilityModesSlice.ToVisibleTypeSlice()
-	ctx.Data["DisableGravatar"] = setting.Config().Picture.DisableGravatar.Value(ctx)
+	prepareProfileSettings(ctx)
 
 	ctx.HTML(http.StatusOK, tplSettingsProfile)
 }
@@ -55,9 +62,7 @@ func Profile(ctx *context.Context) {
 // ProfilePost response for change user's profile
 func ProfilePost(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("settings_title")
-	ctx.Data["PageIsSettingsProfile"] = true
-	ctx.Data["AllowedUserVisibilityModes"] = setting.Service.AllowedUserVisibilityModesSlice.ToVisibleTypeSlice()
-	ctx.Data["DisableGravatar"] = setting.Config().Picture.DisableGravatar.Value(ctx)
+	prepareProfileSettings(ctx)
 
 	if ctx.HasError() {
 		ctx.HTML(http.StatusOK, tplSettingsProfile)
@@ -171,7 +176,13 @@ func UpdateAvatarSetting(ctx *context.Context, form *forms.AvatarForm, ctxUser *
 // AvatarPost response for change user's avatar request
 func AvatarPost(ctx *context.Context) {
 	form := web.GetForm[*forms.AvatarForm](ctx)
-	if err := UpdateAvatarSetting(ctx, form, ctx.Doer); err != nil {
+	var err error
+	if preset, ok := strings.CutPrefix(form.Source, "sloppy-"); ok {
+		err = user_service.UploadSloppyAvatar(ctx, ctx.Doer, preset)
+	} else {
+		err = UpdateAvatarSetting(ctx, form, ctx.Doer)
+	}
+	if err != nil {
 		ctx.Flash.Error(err.Error())
 	} else {
 		ctx.Flash.Success(ctx.Tr("settings.update_avatar_success"))

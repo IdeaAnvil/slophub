@@ -72,10 +72,11 @@ type InstallForm struct {
 // RegisterForm form for registering
 type RegisterForm struct {
 	middleware.FormDefaultValidator
-	UserName string `binding:"Required;Username;MaxSize(40)"`
-	Email    string `binding:"Required;MaxSize(254)"`
-	Password string `binding:"MaxSize(255)"`
-	Retype   string
+	AvatarPreset string
+	UserName     string `binding:"Required;Username;MaxSize(40)"`
+	Email        string `binding:"Required;MaxSize(254)"`
+	Password     string `binding:"MaxSize(255)"`
+	Retype       string
 }
 
 // IsEmailDomainAllowed validates that the email address

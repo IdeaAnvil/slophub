@@ -27,7 +27,7 @@ export function getIssueColorClass(issue: Issue) {
       if (issue.pull_request.draft) {
         return 'tw-text-text-light'; // WIP PR
       }
-      return 'tw-text-green'; // Open PR
+      return 'tw-text-primary'; // Open PR
     } else if (issue.pull_request.merged) {
       return 'tw-text-purple'; // Merged PR
     }
@@ -35,7 +35,7 @@ export function getIssueColorClass(issue: Issue) {
   }
 
   if (issue.state === 'open') {
-    return 'tw-text-green'; // Open Issue
+    return 'tw-text-primary'; // Open Issue
   }
   return 'tw-text-red'; // Closed Issue
 }

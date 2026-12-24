@@ -22,6 +22,7 @@ const props = defineProps<{
   store: ActionRunViewStore;
   locale: ActionRunSummaryViewLocale;
   artifactCount: number;
+  runLink?: string;
 }>();
 
 const locale = props.locale;
@@ -128,7 +129,7 @@ onBeforeUnmount(() => {
       v-if="topLevelJobs.length > 0"
       :store="store"
       :jobs="topLevelJobs"
-      :run-link="run.link"
+      :run-link="runLink || run.link"
       :workflow-id="run.workflowID"
       :workflow-link="run.canViewWorkflowFile ? `${run.link}/workflow` : ''"
       :trigger-event="run.triggerEvent"

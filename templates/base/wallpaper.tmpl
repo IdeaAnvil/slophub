@@ -1,0 +1,69 @@
+<button type="button" class="btn flex-text-inline" id="wallpaper-dialog-open" aria-haspopup="dialog">
+	{{svg "octicon-image" 16}} {{ctx.Locale.Tr "settings.wallpaper"}}
+</button>
+<dialog id="wallpaper-dialog" aria-labelledby="wallpaper-title" data-user="{{if .IsSigned}}{{.SignedUser.ID}}{{end}}">
+	<form method="dialog" class="tw-flex tw-items-center tw-justify-between">
+		<h3 id="wallpaper-title" class="tw-m-0">{{ctx.Locale.Tr "settings.wallpaper"}}</h3>
+		<button type="submit" class="btn" aria-label="{{ctx.Locale.Tr "repo.projects.close"}}">{{svg "octicon-x" 20}}</button>
+	</form>
+	<div class="wallpaper-choices">
+		<label>
+			<img loading="lazy" src="{{AssetUrlPrefix}}/img/cyber/city.png" alt="">
+			<input type="radio" name="wallpaper" value="city"> Neon City
+		</label>
+		<label>
+			<img loading="lazy" src="{{AssetUrlPrefix}}/img/cyber/alley.png" alt="">
+			<input type="radio" name="wallpaper" value="alley"> Regengasse
+		</label>
+		<label>
+			<img loading="lazy" src="{{AssetUrlPrefix}}/img/cyber/grid.png" alt="">
+			<input type="radio" name="wallpaper" value="grid"> Grid Horizon
+		</label>
+		<label>
+			<img loading="lazy" src="{{AssetUrlPrefix}}/img/cyber/circuit.png" alt="">
+			<input type="radio" name="wallpaper" value="circuit"> Circuit Board
+		</label>
+	</div>
+	<div class="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-flex-wrap">
+		<label class="flex-text-inline"><input type="radio" name="wallpaper" value="" checked> {{ctx.Locale.Tr "repo.default_branch_label"}}</label>
+		<label class="flex-text-inline"><input type="radio" name="wallpaper" value="none"> {{ctx.Locale.Tr "settings.wallpaper_none"}}</label>
+		<label class="ui basic primary button wallpaper-upload">
+			{{svg "octicon-upload"}} {{ctx.Locale.Tr "repo.editor.upload_file"}}
+			<input type="file" accept="image/png,image/jpeg,image/webp" class="tw-sr-only">
+		</label>
+	</div>
+	<div class="wallpaper-custom" hidden>
+		<label class="flex-text-inline">
+			<input type="radio" name="wallpaper" value="custom">
+			<img width="64" height="36" alt=""> {{ctx.Locale.Tr "settings.wallpaper"}}
+		</label>
+		<button type="button" class="btn">{{ctx.Locale.Tr "remove"}}</button>
+	</div>
+	<label class="wallpaper-opacity">
+		{{ctx.Locale.Tr "settings.wallpaper_opacity"}}
+		<input type="range" min="5" max="40" value="15">
+		<output></output>
+	</label>
+	<div class="text light-2">PNG · JPEG · WebP · {{ctx.Locale.Tr "settings.wallpaper_local"}}</div>
+	<div role="alert" class="text red" hidden>{{ctx.Locale.Tr "settings.wallpaper_error"}}</div>
+	<div role="alert" class="text red" hidden>{{ctx.Locale.Tr "settings.wallpaper_storage"}}</div>
+	<section class="wallpaper-gallery">
+		<h4>{{ctx.Locale.Tr "settings.wallpaper_gallery"}}</h4>
+		<div class="wallpaper-choices"></div>
+		{{if .IsAdmin}}
+			<details>
+				<summary>{{svg "octicon-upload"}} {{ctx.Locale.Tr "settings.wallpaper_publish"}}</summary>
+				<form class="ui form tw-mt-3">
+					<p>{{ctx.Locale.Tr "settings.wallpaper_notice"}}</p>
+					<label>{{ctx.Locale.Tr "name"}}
+						<input type="text" name="title" required maxlength="60" pattern="[A-Za-z0-9_][A-Za-z0-9_ \-]{0,59}" placeholder="Neon City">
+					</label>
+					<input type="file" class="tw-my-3" required accept="image/png,image/jpeg,image/webp">
+					<button type="submit" class="ui primary button">{{ctx.Locale.Tr "settings.wallpaper_publish"}}</button>
+				</form>
+			</details>
+			<button type="button" class="ui basic red button tw-mt-3" data-confirm="{{ctx.Locale.Tr "settings.wallpaper_remove"}}" hidden>{{ctx.Locale.Tr "remove"}}</button>
+		{{end}}
+		<div role="alert" class="text red" hidden>{{ctx.Locale.Tr "settings.wallpaper_gallery_error"}}</div>
+	</section>
+</dialog>

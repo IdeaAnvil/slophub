@@ -9,13 +9,42 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 
 	"gitea.dev/models/db"
 	user_model "gitea.dev/models/user"
 	"gitea.dev/modules/avatar"
 	"gitea.dev/modules/log"
+	"gitea.dev/modules/public"
 	"gitea.dev/modules/storage"
 )
+
+func CurrentSloppyAvatar(u *user_model.User, disableGravatar bool) string {
+	if !u.UseCustomAvatar {
+		if disableGravatar {
+			return u.DefaultSloppyAvatar()
+		}
+		return ""
+	}
+	for _, name := range user_model.SloppyAvatars {
+		data, err := public.AssetFS().ReadFile("assets/img/sloppy-" + name + ".png")
+		if err == nil && !u.IsUploadAvatarChanged(data) {
+			return name
+		}
+	}
+	return ""
+}
+
+func UploadSloppyAvatar(ctx context.Context, u *user_model.User, preset string) error {
+	if !slices.Contains(user_model.SloppyAvatars, preset) {
+		return errors.New("unknown Sloppy avatar")
+	}
+	data, err := public.AssetFS().ReadFile("assets/img/sloppy-" + preset + ".png")
+	if err != nil {
+		return err
+	}
+	return UploadAvatar(ctx, u, data)
+}
 
 // UploadAvatar saves custom avatar for user.
 func UploadAvatar(ctx context.Context, u *user_model.User, data []byte) error {

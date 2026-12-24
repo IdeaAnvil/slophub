@@ -22,6 +22,7 @@ func TestUserAvatarLink(t *testing.T) {
 	defer test.MockVariableValue(&setting.AppSubURL, "")()
 
 	u := &User{ID: 1, Avatar: "avatar.png"}
+	assert.Empty(t, u.DefaultSloppyAvatar())
 	link := u.AvatarLink(t.Context())
 	assert.Equal(t, "https://localhost/avatars/avatar.png", link)
 
@@ -42,9 +43,15 @@ func TestUserAvatarGenerate(t *testing.T) {
 
 	// there was no avatar, generate a new one
 	assert.Empty(t, u.Avatar)
+	preset := u.DefaultSloppyAvatar()
+	assert.Contains(t, SloppyAvatars, preset)
 	err = GenerateRandomAvatar(t.Context(), u)
 	require.NoError(t, err)
 	assert.NotEmpty(t, u.Avatar)
+	assert.Equal(t, preset, u.DefaultSloppyAvatar())
+	u.UseCustomAvatar = true
+	assert.Empty(t, u.DefaultSloppyAvatar())
+	u.UseCustomAvatar = false
 
 	// make sure the generated one exists
 	oldAvatarPath := u.CustomAvatarRelativePath()

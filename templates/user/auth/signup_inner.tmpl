@@ -37,6 +37,9 @@
 					</div>
 				{{end}}
 
+				{{if not .LinkAccountMode}}
+					{{template "shared/sloppy_avatars" .}}
+				{{end}}
 				{{template "user/auth/captcha" .}}
 
 				<div class="inline field">

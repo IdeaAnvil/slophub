@@ -11,6 +11,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	audit_model "gitea.dev/models/audit"
@@ -513,6 +514,7 @@ func prepareSignUpPageData(ctx *context.Context) bool {
 	ctx.Data["Title"] = ctx.Tr("sign_up")
 	ctx.Data["SignUpLink"] = setting.AppSubURL + "/user/sign_up"
 	ctx.Data["PageIsSignUp"] = true
+	ctx.Data["SloppyAvatars"] = user_model.SloppyAvatars
 	ctx.Data["EnableSSPI"] = auth.IsSSPIEnabled(ctx)
 
 	hasUsers, err := user_model.HasUsers(ctx)
@@ -555,6 +557,10 @@ func SignUpPost(ctx *context.Context) {
 	}
 
 	form := web.GetForm[*forms.RegisterForm](ctx)
+	if form.AvatarPreset != "" && !slices.Contains(user_model.SloppyAvatars, form.AvatarPreset) {
+		ctx.Status(http.StatusBadRequest)
+		return
+	}
 
 	// Permission denied if DisableRegistration or AllowOnlyExternalRegistration options are true
 	if setting.Service.DisableRegistration || setting.Service.AllowOnlyExternalRegistration {
@@ -609,8 +615,16 @@ func SignUpPost(ctx *context.Context) {
 		Passwd: form.Password,
 	}
 
-	if !createAndHandleCreatedUser(ctx, tplSignUp, form, u, nil, nil) {
-		// error already handled
+	if !createUserInContext(ctx, tplSignUp, form, u, nil, nil) {
+		return
+	}
+	if form.AvatarPreset != "" {
+		if err := user_service.UploadSloppyAvatar(ctx, u, form.AvatarPreset); err != nil {
+			log.Error("Failed to set Sloppy avatar for user %d: %v", u.ID, err)
+			ctx.Flash.Error(ctx.Tr("settings.sloppy_avatar_failed"))
+		}
+	}
+	if !handleUserCreated(ctx, u, nil) {
 		return
 	}
 

@@ -43,6 +43,11 @@ function initRepositoryActionsView() {
   if (parentFullHeight) parentFullHeight.classList.add('tw-pb-0');
 
   const view = createApp(RepoActionView, {
+    pull: el.hasAttribute('data-pull-run-link') ? {
+      runLink: el.getAttribute('data-pull-run-link')!,
+      listLink: el.getAttribute('data-pull-actions-link')!,
+      title: el.getAttribute('data-pull-actions-title')!,
+    } : undefined,
     jobId: parseInt(el.getAttribute('data-job-id')!),
     actionsViewUrl: el.getAttribute('data-actions-view-url'),
     locale: {

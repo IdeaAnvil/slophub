@@ -14,6 +14,7 @@ import (
 	"gitea.dev/models/unittest"
 	user_model "gitea.dev/models/user"
 	"gitea.dev/modules/avatar"
+	"gitea.dev/modules/public"
 	"gitea.dev/tests"
 
 	"github.com/stretchr/testify/assert"
@@ -23,6 +24,25 @@ import (
 func TestUserAvatar(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 	session := loginUser(t, "user2")
+
+	page := session.MakeRequest(t, NewRequest(t, "GET", "/user/settings"), http.StatusOK)
+	assert.Equal(t, len(user_model.SloppyAvatars), NewHTMLParser(t, page.Body).Find(".sloppy-avatars button[name=source]").Length())
+	for _, name := range user_model.SloppyAvatars {
+		data, err := public.AssetFS().ReadFile("assets/img/sloppy-" + name + ".png")
+		require.NoError(t, err)
+		_, err = png.Decode(bytes.NewReader(data))
+		require.NoError(t, err)
+	}
+	session.MakeRequest(t, NewRequestWithValues(t, "POST", "/user/settings/avatar", map[string]string{"source": "sloppy-beanie"}), http.StatusSeeOther)
+	selected := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+	require.True(t, selected.UseCustomAvatar)
+	beanie, err := public.AssetFS().ReadFile("assets/img/sloppy-beanie.png")
+	require.NoError(t, err)
+	assert.Equal(t, avatar.HashAvatar(selected.ID, beanie), selected.Avatar)
+	page = session.MakeRequest(t, NewRequest(t, "GET", "/user/settings"), http.StatusOK)
+	assert.Equal(t, "sloppy-beanie", NewHTMLParser(t, page.Body).Find(".sloppy-avatars button[aria-pressed=true]").AttrOr("value", ""))
+	session.MakeRequest(t, NewRequestWithValues(t, "POST", "/user/settings/avatar", map[string]string{"source": "sloppy-unknown"}), http.StatusSeeOther)
+	assert.Equal(t, selected.Avatar, unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2}).Avatar)
 
 	img := avatar.RandomImageDefaultSize([]byte("any-random-image-seed"))
 	originAvatarData := &bytes.Buffer{}

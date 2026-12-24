@@ -42,6 +42,7 @@ type RepoActionViewLocale = ActionRunSummaryViewLocale & ActionRunJobViewLocale 
 };
 
 const props = defineProps<{
+  pull?: {runLink: string, listLink: string, title: string};
   jobId: number;
   actionsViewUrl: string;
   locale: RepoActionViewLocale;
@@ -118,7 +119,13 @@ function formatCurrentAttemptTitle(attempt: ActionsRunAttempt) {
   return attempt.latest ? `${locale.latest} #${attempt.attempt}` : formatAttemptTitle(attempt);
 }
 
+function viewLink(link: string) {
+  if (!props.pull || !run.value.link || !link.startsWith(run.value.link)) return link;
+  return props.pull.runLink + link.slice(run.value.link.length);
+}
+
 const backLink = computed(() => {
+  if (props.pull) return {href: props.pull.listLink, prefix: props.pull.title, name: ''};
   if (run.value.pullRequest) {
     return {href: run.value.pullRequest.link, prefix: locale.backToPullRequest, name: run.value.pullRequest.index};
   }
@@ -207,7 +214,7 @@ onBeforeUnmount(() => {
                 :key="attempt.attempt"
                 class="item tw-flex tw-flex-col tw-gap-2"
                 :class="attempt.current ? 'selected' : ''"
-                :href="attempt.link"
+                :href="viewLink(attempt.link)"
               >
                 <div class="flex-text-block">
                   <SvgIcon name="octicon-check" :size="14" :class="{'tw-invisible': !Boolean(attempt.current)}"/>
@@ -233,7 +240,7 @@ onBeforeUnmount(() => {
       <div class="action-view-left">
         <!-- summary -->
         <div class="flex-items-block action-view-sidebar-list">
-          <a class="item silenced" :href="run.viewLink" :class="!props.jobId ? 'selected' : ''">
+          <a class="item silenced" :href="viewLink(run.viewLink)" :class="!props.jobId ? 'selected' : ''">
             <SvgIcon name="octicon-home"/>
             <span class="gt-ellipsis">{{ locale.summary }}</span>
           </a>
@@ -270,7 +277,7 @@ onBeforeUnmount(() => {
               class="item silenced"
               :class="{'selected': props.jobId === item.job.id}"
               :style="{paddingLeft: `${10 + item.depth * 16}px`}"
-              :href="item.job.link"
+              :href="viewLink(item.job.link)"
             >
               <ActionStatusIcon :locale-status="locale.status[item.job.status]" :status="item.job.status" icon-variant="circle-fill"/>
               <span class="tw-min-w-0 gt-ellipsis">{{ item.job.name }}</span>
@@ -342,6 +349,7 @@ onBeforeUnmount(() => {
             :store="store"
             :locale="locale"
             :artifact-count="artifacts.length"
+            :run-link="viewLink(run.link)"
           />
           <ActionRunJobView
             v-else

@@ -3,6 +3,7 @@ import {initWasm, Resvg} from '@resvg/resvg-wasm';
 import {optimize} from 'svgo';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {argv, exit} from 'node:process';
+import {sloppyAvatars} from './sloppy-avatars.ts';
 
 async function generateMailIcon(icon: string, name: string, color: string) {
   await generate(
@@ -55,6 +56,7 @@ async function main() {
   await mkdir(new URL('../services/mailer/icons/', import.meta.url), {recursive: true});
 
   await Promise.all([
+    ...sloppyAvatars(logoSvg).map(({name, svg}) => generate(svg, `../public/assets/img/sloppy-${name}.png`, {size: 384})),
     generateMailIcon('octicon-check-circle-fill-16', 'status-success', '#2da44e'),
     generateMailIcon('octicon-x-circle-fill-16', 'status-failure', '#e5534b'),
     generateMailIcon('octicon-stop-16', 'status-cancelled', '#8c959f'),

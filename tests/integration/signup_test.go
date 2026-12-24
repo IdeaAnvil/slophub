@@ -12,25 +12,37 @@ import (
 	"gitea.dev/models/db"
 	"gitea.dev/models/unittest"
 	user_model "gitea.dev/models/user"
+	"gitea.dev/modules/avatar"
+	"gitea.dev/modules/public"
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/test"
 	"gitea.dev/modules/translation"
 	"gitea.dev/tests"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestSignup(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 	defer test.MockVariableValue(&setting.Service.EnableCaptcha, false)()
 
+	page := MakeRequest(t, NewRequest(t, "GET", "/user/sign_up"), http.StatusOK)
+	assert.Equal(t, len(user_model.SloppyAvatars), NewHTMLParser(t, page.Body).Find("input[name=avatar_preset]").Length())
 	req := NewRequestWithValues(t, "POST", "/user/sign_up", map[string]string{
-		"user_name": "exampleUser",
-		"email":     "exampleUser@example.com",
-		"password":  "examplePassword!1",
-		"retype":    "examplePassword!1",
+		"avatar_preset": "helmet",
+		"user_name":     "exampleUser",
+		"email":         "exampleUser@example.com",
+		"password":      "examplePassword!1",
+		"retype":        "examplePassword!1",
 	})
 	MakeRequest(t, req, http.StatusSeeOther)
+
+	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: "exampleUser"})
+	data, err := public.AssetFS().ReadFile("assets/img/sloppy-helmet.png")
+	require.NoError(t, err)
+	assert.True(t, user.UseCustomAvatar)
+	assert.Equal(t, avatar.HashAvatar(user.ID, data), user.Avatar)
 
 	// should be able to view new user's page
 	req = NewRequest(t, "GET", "/exampleUser")

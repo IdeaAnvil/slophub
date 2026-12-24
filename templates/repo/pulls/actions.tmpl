@@ -1,0 +1,19 @@
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content repository view issue pull">
+	{{template "repo/header" .}}
+	<div class="ui container fluid padded">
+		{{template "repo/issue/view_title" .}}
+		{{template "repo/pulls/tab_menu" .}}
+		{{if .RunID}}
+			{{template "repo/actions/view_component" (dict
+				"JobID" .JobID
+				"ActionsViewURL" .ActionsViewURL
+				"PullActionsLink" (printf "%s/actions" .Issue.Link)
+				"PullRunLink" (printf "%s/actions/runs/%d" .Issue.Link .RunID)
+			)}}
+		{{else}}
+			{{template "repo/pulls/action_list" .}}
+		{{end}}
+	</div>
+</div>
+{{template "base/footer" .}}

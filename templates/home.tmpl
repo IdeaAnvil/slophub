@@ -1,51 +1,30 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{if .IsSigned}}{{ctx.Locale.Tr "dashboard"}}{{else}}{{ctx.Locale.Tr "home_title"}}{{end}}" class="page-content home">
-	<div class="tw-mb-8 tw-px-8">
-		<div class="center">
-			<img class="logo" width="220" height="220" src="{{AssetUrlPrefix}}/img/logo.svg" alt="{{ctx.Locale.Tr "logo"}}">
-			<div class="hero">
-				<h1 class="ui icon header title tw-text-balance">
-					{{AppName}}
-				</h1>
-				<h2 class="tw-text-balance">{{ctx.Locale.Tr "startpage.app_desc"}}</h2>
-			</div>
+<main class="page-content twilight" aria-label="{{ctx.Locale.Tr "home_title"}}">
+	<img class="twilight-landscape" src="{{AssetUrlPrefix}}/img/cyber/city.png" alt="">
+	<div class="twilight-intro">
+		<div class="sloppy-speech" role="status">
+			<span>{{ctx.Locale.Tr "startpage.sloppy_hi"}}</span>
+			<span hidden>{{ctx.Locale.Tr "startpage.sloppy_bug"}}</span>
+			<span hidden>{{ctx.Locale.Tr "startpage.sloppy_merge"}}</span>
+			<span hidden>{{ctx.Locale.Tr "startpage.sloppy_push"}}</span>
+		</div>
+		<button type="button" class="btn sloppy" aria-label="{{ctx.Locale.Tr "startpage.sloppy_talk"}}">
+			<svg aria-hidden="true" viewBox="0 0 200 200" fill="#f6a400">
+				<path d="M22 135C-6 87 49 9 119 9c43 0 73 27 73 53 0 15-15 19-24 8-14-17-35-9-27 12 7 19 21 29 16 53 42 31 16 70-18 50l-12-8c-21 20-45 20-65 0-46 36-79-6-40-42Z
+					M180 82c-4 5-13 15-13 23a13 13 0 0 0 26 0c0-8-9-18-13-23Z"/>
+				<g class="sloppy-eyes" fill="#0a0e16">
+					<ellipse cx="69" cy="97" rx="16" ry="29"/>
+					<ellipse cx="111" cy="99" rx="14" ry="27"/>
+				</g>
+			</svg>
+		</button>
+		<h1>{{.PageTitleCommon}}</h1>
+		<div class="tw-flex tw-flex-wrap tw-justify-center tw-gap-2">
+			{{if not .IsSigned}}
+				<a class="flex-text-block" rel="nofollow" href="{{AppSubUrl}}/user/login">{{ctx.Locale.Tr "sign_in"}} {{svg "octicon-arrow-right" 16}}</a>
+			{{end}}
+			<a class="flex-text-block" href="{{AppSubUrl}}/explore/{{if .IsLandingPageOrganizations}}organizations{{else}}repos{{end}}">{{svg "octicon-globe" 16}} {{ctx.Locale.Tr "explore_title"}}</a>
 		</div>
 	</div>
-	<div class="ui stackable middle very relaxed page grid">
-		<div class="eight wide center column">
-			<h1 class="hero ui icon header">
-				{{svg "octicon-flame"}} {{ctx.Locale.Tr "startpage.install"}}
-			</h1>
-			<p class="large tw-text-balance">
-				{{ctx.Locale.Tr "startpage.install_desc" "https://docs.gitea.com/installation/install-from-binary" "https://github.com/go-gitea/gitea/tree/master/docker" "https://docs.gitea.com/installation/install-from-package"}}
-			</p>
-		</div>
-		<div class="eight wide center column">
-			<h1 class="hero ui icon header">
-				{{svg "octicon-device-desktop"}} {{ctx.Locale.Tr "startpage.platform"}}
-			</h1>
-			<p class="large tw-text-balance">
-				{{ctx.Locale.Tr "startpage.platform_desc" "https://go.dev/"}}
-			</p>
-		</div>
-	</div>
-	<div class="ui stackable middle very relaxed page grid">
-		<div class="eight wide center column">
-			<h1 class="hero ui icon header">
-				{{svg "octicon-rocket"}} {{ctx.Locale.Tr "startpage.lightweight"}}
-			</h1>
-			<p class="large tw-text-balance">
-				{{ctx.Locale.Tr "startpage.lightweight_desc"}}
-			</p>
-		</div>
-		<div class="eight wide center column">
-			<h1 class="hero ui icon header">
-				{{svg "octicon-code"}} {{ctx.Locale.Tr "startpage.license"}}
-			</h1>
-			<p class="large tw-text-balance">
-				{{ctx.Locale.Tr "startpage.license_desc" "https://gitea.dev" "gitea.dev" "https://github.com/go-gitea/gitea"}}
-			</p>
-		</div>
-	</div>
-</div>
+</main>
 {{template "base/footer" .}}

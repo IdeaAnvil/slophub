@@ -1,0 +1,42 @@
+<div id="pull-action-list" data-global-init="initActionRunsList" data-action-runs-refresh-link="{{.PullActionsLink}}/list?page={{.RunPage}}" data-action-runs-refresh-interval="{{.RefreshIntervalMs}}">
+	{{if .Runs}}
+		<div class="ui top attached header">
+			{{ctx.Locale.Tr "actions.actions"}} <span class="ui small label">{{.Page.Paginator.Total}}</span>
+		</div>
+		<div class="ui attached segment flex-divided-list">
+			{{range $run := .Runs}}
+				{{$link := printf "%s/runs/%d" $.PullActionsLink $run.ID}}
+				<div class="item" id="pull-run-{{$run.ID}}" data-morph-whole>
+					<div class="item-main">
+						<div class="flex-text-block tw-flex-wrap">
+							{{template "repo/icons/action_status" (dict "Status" $run.Status.String "IconVariant" "circle-fill")}}
+							<a class="tw-font-semibold" href="{{$link}}">{{$run.WorkflowID}} #{{$run.Index}}</a>
+							<span>{{ctx.Locale.Tr (printf "actions.status.%s" $run.Status.String)}}</span>
+							<span class="ui tiny basic label">{{$run.TriggerEvent}}</span>
+							{{if $run.CommitSHA}}<code>{{ShortSha $run.CommitSHA}}</code>{{end}}
+							{{if and $.PullHeadSHA (ne $run.CommitSHA $.PullHeadSHA)}}<span class="ui small label">{{ctx.Locale.Tr "repo.pulls.actions.other_commit"}}</span>{{end}}
+							<span class="flex-text-inline tw-text-text-light tw-ml-auto">{{svg "octicon-stopwatch"}}{{$run.Duration}} · {{DateUtils.TimeSince $run.Updated}}</span>
+						</div>
+						{{if $run.Title}}<div class="tw-text-text-light tw-break-all">{{$run.Title}}</div>{{end}}
+						{{with index $.JobsByRun $run.ID}}
+							<div class="flex-text-block tw-flex-wrap tw-mt-2">
+								{{range $job := .}}
+									<a class="ui basic small button flex-text-inline" href="{{$link}}/jobs/{{$job.ID}}" title="{{ctx.Locale.Tr (printf "actions.status.%s" $job.Status.String)}}">
+										{{template "repo/icons/action_status" (dict "Status" $job.Status.String)}}
+										{{$job.Name}}
+									</a>
+								{{end}}
+							</div>
+						{{end}}
+					</div>
+				</div>
+			{{end}}
+		</div>
+		{{template "base/paginate" dict "Page" .Page "Link" .PullActionsLink}}
+	{{else}}
+		<div class="empty-placeholder">
+			{{svg "octicon-play" 48}}
+			<h2>{{ctx.Locale.Tr "repo.pulls.actions.empty"}}</h2>
+		</div>
+	{{end}}
+</div>

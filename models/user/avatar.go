@@ -19,6 +19,8 @@ import (
 	"gitea.dev/modules/util"
 )
 
+var SloppyAvatars = []string{"classic", "fedora", "beanie", "helmet", "wizard", "cap"}
+
 // CustomAvatarRelativePath returns user custom avatar relative path.
 func (u *User) CustomAvatarRelativePath() string {
 	return u.Avatar
@@ -45,6 +47,16 @@ func GenerateRandomAvatar(ctx context.Context, u *User) error {
 	return nil
 }
 
+func (u *User) DefaultSloppyAvatar() string {
+	if !u.IsIndividual() || u.UseCustomAvatar {
+		return ""
+	}
+	if u.Avatar != "" && u.Avatar != avatar.HashAvatar(u.ID, []byte(util.IfZero(u.Email, u.Name))) {
+		return ""
+	}
+	return SloppyAvatars[(u.ID-1)%int64(len(SloppyAvatars))]
+}
+
 // AvatarLinkWithSize returns a link to the user's avatar with size. size <= 0 means default size
 func (u *User) AvatarLinkWithSize(ctx context.Context, size int) string {
 	if u.ID <= 0 {
@@ -65,6 +77,11 @@ func (u *User) AvatarLinkWithSize(ctx context.Context, size int) string {
 	}
 
 	if useLocalAvatar {
+		if autoGenerateAvatar {
+			if preset := u.DefaultSloppyAvatar(); preset != "" {
+				return setting.AppSubURL + "/assets/img/sloppy-" + preset + ".png"
+			}
+		}
 		if u.Avatar == "" && autoGenerateAvatar {
 			if err := GenerateRandomAvatar(ctx, u); err != nil {
 				log.Error("GenerateRandomAvatar: %v", err)

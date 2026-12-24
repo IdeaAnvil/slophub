@@ -1,0 +1,29 @@
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content repository view issue pull">
+	{{template "repo/header" .}}
+	<div class="ui container fluid padded">
+		{{template "repo/issue/view_title" .}}
+		{{template "repo/pulls/tab_menu" .}}
+		<div id="pull-artifacts" data-root="{{.RepoLink}}/raw/blob/" data-commit="{{.ArtifactCommit}}"
+			data-files="{{JsonUtils.EncodeToString .PullArtifacts}}"
+			data-locale="{{JsonUtils.EncodeToString (dict
+				"title" (ctx.Locale.Tr "artifacts")
+				"local" (ctx.Locale.Tr "repo.pulls.artifacts.local")
+				"empty" (ctx.Locale.Tr "repo.pulls.artifacts.empty")
+				"drop" (ctx.Locale.Tr "repo.pulls.artifacts.drop")
+				"share" (ctx.Locale.Tr "repo.pulls.artifacts.share")
+				"invalid" (ctx.Locale.Tr "repo.pulls.artifacts.invalid")
+				"run" (ctx.Locale.Tr "repo.pulls.artifacts.run")
+				"warning" (ctx.Locale.Tr "repo.pulls.artifacts.warning")
+				"fullscreen" (ctx.Locale.Tr "repo.pulls.artifacts.fullscreen")
+				"exit" (ctx.Locale.Tr "repo.pulls.artifacts.exit")
+				"restart" (ctx.Locale.Tr "repo.pulls.artifacts.restart")
+				"loading" (ctx.Locale.Tr "loading")
+				"before" (ctx.Locale.Tr "repo.diff.file_before")
+				"after" (ctx.Locale.Tr "repo.diff.file_after")
+				"close" (ctx.Locale.Tr "repo.issues.action_close")
+			)}}">
+		</div>
+	</div>
+</div>
+{{template "base/footer" .}}

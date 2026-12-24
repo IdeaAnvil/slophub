@@ -255,3 +255,25 @@ func TestPullStatusDelayCheck(t *testing.T) {
 		assert.Equal(t, issue3.PullRequest.ID, checkedPrID)
 	})
 }
+
+func TestPullArtifacts(t *testing.T) {
+	onGiteaRun(t, func(t *testing.T, _ *url.URL) {
+		session := loginUser(t, "user1")
+		testRepoFork(t, session, "user2", "repo1", "user1", "repo1", "")
+		const html = "<h1>Review diagram</h1>"
+		testCreateFile(t, session, "user1", "repo1", "master", "diagram", ".slophub/artifacts/flow.html", html)
+		testCreateFile(t, session, "user1", "repo1", "diagram", "diagram", "index.html", html)
+		session.MakeRequest(t, NewRequestWithValues(t, "POST", "/user1/repo1/compare/master...diagram", map[string]string{"title": "Add diagram"}), http.StatusOK)
+		resp := session.MakeRequest(t, NewRequest(t, "GET", "/user1/repo1/pulls/1/artifacts"), http.StatusOK)
+		assert.NotContains(t, resp.Body.String(), html)
+		doc := NewHTMLParser(t, resp.Body)
+		assert.Equal(t, 1, doc.doc.Find("a.active[href='/user1/repo1/pulls/1/artifacts']").Length())
+		viewer := doc.doc.Find("#pull-artifacts")
+		var files []map[string]string
+		require.NoError(t, json.Unmarshal([]byte(viewer.AttrOr("data-files", "")), &files))
+		require.Len(t, files, 1)
+		assert.Equal(t, "flow.html", files[0]["name"])
+		resp = session.MakeRequest(t, NewRequest(t, "GET", viewer.AttrOr("data-root", "")+files[0]["blob"]), http.StatusOK)
+		assert.Equal(t, html, strings.TrimSpace(resp.Body.String()))
+	})
+}

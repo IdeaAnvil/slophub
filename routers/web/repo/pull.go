@@ -55,8 +55,9 @@ import (
 )
 
 const (
-	tplPullCommits templates.TplName = "repo/pulls/commits"
-	tplPullFiles   templates.TplName = "repo/pulls/files"
+	tplPullArtifacts templates.TplName = "repo/pulls/artifacts"
+	tplPullCommits   templates.TplName = "repo/pulls/commits"
+	tplPullFiles     templates.TplName = "repo/pulls/files"
 
 	pullRequestTemplateKey = "PullRequestTemplate"
 )
@@ -627,6 +628,49 @@ func GetPullCommits(ctx *context.Context) {
 	resp.LastReviewCommitSha = lastReviewCommitSha
 
 	ctx.JSON(http.StatusOK, resp)
+}
+
+func preparePullTab(ctx *context.Context) *pullRequestViewInfo {
+	ctx.Data["PageIsPullList"] = true
+	issue, ok := getPullInfo(ctx)
+	if !ok {
+		return nil
+	}
+	info := newPullRequestViewInfo()
+	info.prepareViewInfo(ctx, issue)
+	if ctx.Written() {
+		return nil
+	}
+	ctx.Data["HasIssuesOrPullsWritePermission"] = ctx.Repo.Permission.CanWriteIssuesOrPulls(issue.IsPull)
+	ctx.Data["IsIssuePoster"] = ctx.IsSigned && issue.IsPoster(ctx.Doer.ID)
+	return info
+}
+
+func ViewPullArtifacts(ctx *context.Context) {
+	ctx.Data["PageIsPullArtifacts"] = true
+	info := preparePullTab(ctx)
+	if info == nil {
+		return
+	}
+	compare := info.CompareInfo
+	artifacts := []map[string]string{}
+	if ctx.Repo.Permission.CanRead(unit.TypeCode) && compare.CompareBase != "" && compare.HeadCommitID != "" {
+		tree, err := gitdiff.GetDiffTree(ctx, ctx.Repo.GitRepo, false, compare.CompareBase, compare.HeadCommitID)
+		if err != nil {
+			ctx.ServerError("GetDiffTree", err)
+			return
+		}
+		for _, file := range tree.Files {
+			name, found := strings.CutPrefix(file.HeadPath, ".slophub/artifacts/")
+			if !found || !file.HeadMode.IsRegular() || !strings.HasSuffix(strings.ToLower(name), ".html") {
+				continue
+			}
+			artifacts = append(artifacts, map[string]string{"name": name, "blob": file.HeadBlobID})
+		}
+	}
+	ctx.Data["PullArtifacts"] = artifacts
+	ctx.Data["ArtifactCommit"] = compare.HeadCommitID
+	ctx.HTML(http.StatusOK, tplPullArtifacts)
 }
 
 // ViewPullCommits show commits for a pull request

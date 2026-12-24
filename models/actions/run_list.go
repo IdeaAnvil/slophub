@@ -13,6 +13,7 @@ import (
 	"gitea.dev/modules/optional"
 	"gitea.dev/modules/timeutil"
 	"gitea.dev/modules/translation"
+	"gitea.dev/modules/util"
 	webhook_module "gitea.dev/modules/webhook"
 
 	"xorm.io/builder"
@@ -214,4 +215,77 @@ func FindOldestRuns(ctx context.Context, statuses []Status, olderThan timeutil.T
 		OrderBy("`action_run`.`id` ASC").
 		Limit(limit).
 		Find(&runs)
+}
+
+type PullRunOptions struct {
+	db.ListOptions
+	RepoID      int64
+	PullRef     string
+	HeadRef     string
+	HeadSHA     string
+	mergeRunIDs []int64
+}
+
+// Merged PRs share a commit ref when multiple PRs resolve to the same commit.
+func (opts *PullRunOptions) IncludeMergeRuns(ctx context.Context, index int64, mergeSHA string) error {
+	if mergeSHA == "" {
+		return nil
+	}
+	var candidates RunList
+	err := db.GetEngine(ctx).Cols("id", "event", "event_payload").
+		Where("repo_id=? AND ref=? AND event=?", opts.RepoID, mergeSHA, webhook_module.HookEventPullRequest).Find(&candidates)
+	if err != nil {
+		return err
+	}
+	for _, run := range candidates {
+		if payload, err := run.GetPullRequestEventPayload(); err == nil && payload.Index == index {
+			opts.mergeRunIDs = append(opts.mergeRunIDs, run.ID)
+		}
+	}
+	return nil
+}
+
+func (opts PullRunOptions) ToConds() builder.Cond {
+	match := builder.Eq{"ref": opts.PullRef}.And(builder.Neq{"ref": ""})
+	if opts.HeadRef != "" && opts.HeadSHA != "" {
+		match = match.Or(builder.Eq{"ref": opts.HeadRef, "commit_sha": opts.HeadSHA, "event": webhook_module.HookEventPush})
+	}
+	if len(opts.mergeRunIDs) > 0 {
+		match = match.Or(builder.In("id", opts.mergeRunIDs))
+	}
+	return builder.Eq{"repo_id": opts.RepoID}.And(match)
+}
+
+func (opts PullRunOptions) ToOrders() string {
+	return (FindRunOptions{RepoID: opts.RepoID}).ToOrders()
+}
+
+func (opts PullRunOptions) GetRun(ctx context.Context, id int64) (*ActionRun, error) {
+	run, has, err := db.Get[ActionRun](ctx, opts.ToConds().And(builder.Eq{"id": id}))
+	if err != nil {
+		return nil, err
+	}
+	if !has {
+		return nil, util.ErrNotExist
+	}
+	return run, nil
+}
+
+func (runs RunList) LatestJobs(ctx context.Context) (map[int64]ActionJobList, error) {
+	byRun := make(map[int64]ActionJobList)
+	if len(runs) == 0 {
+		return byRun, nil
+	}
+	cond := builder.NewCond()
+	for _, run := range runs {
+		cond = cond.Or(builder.Eq{"run_id": run.ID, "run_attempt_id": run.LatestAttemptID})
+	}
+	var jobs ActionJobList
+	if err := db.GetEngine(ctx).Cols("id", "run_id", "name", "status").Where(cond).Asc("id").Find(&jobs); err != nil {
+		return nil, err
+	}
+	for _, job := range jobs {
+		byRun[job.RunID] = append(byRun[job.RunID], job)
+	}
+	return byRun, nil
 }

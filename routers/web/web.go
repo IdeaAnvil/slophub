@@ -536,6 +536,8 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	m.Post("/-/markup", reqSignIn, web.Bind[*structs.MarkupOption](), misc.Markup)
 	m.Post("/-/web-banner/dismiss", misc.WebBannerDismiss)
 	m.Get("/-/web-theme/list", misc.WebThemeList)
+	m.Get("/-/web-theme/wallpapers", misc.Wallpapers)
+	m.Get("/-/web-theme/wallpapers/{name}", misc.Wallpaper)
 	m.Post("/-/web-theme/apply", crossOriginProtect, misc.WebThemeApply)
 
 	m.Group("/explore", func() {
@@ -770,6 +772,8 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	// ***** START: Admin *****
 	m.Group("/-/admin", func() {
 		m.Get("", admin.Dashboard)
+		m.Post("/wallpapers", misc.PublishWallpaper)
+		m.Delete("/wallpapers/{name}", misc.RemoveWallpaper)
 		m.Get("/system_status", admin.SystemStatus)
 		m.Post("", web.Bind[*forms.AdminDashboardForm](), admin.DashboardPost)
 
@@ -1650,6 +1654,16 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Get("", repo.SetEditorconfigIfExists, repo.SetWhitespaceBehavior, repo.GetPullDiffStats, repo.ViewIssue)
 			m.Get(".diff", repo.DownloadPullDiff)
 			m.Get(".patch", repo.DownloadPullPatch)
+			m.Group("/actions", func() {
+				m.Get("/list", repo.PullActionList)
+				m.Group("", func() {
+					m.Get("", repo.ViewPullActions)
+					m.Get("/runs/{run:[0-9]+}", repo.ViewPullActions)
+					m.Get("/runs/{run:[0-9]+}/jobs/{job:[0-9]+}", repo.ViewPullActions)
+					m.Get("/runs/{run:[0-9]+}/attempts/{attempt:[0-9]+}", repo.ViewPullActions)
+				}, repo.SetWhitespaceBehavior, repo.GetPullDiffStats)
+			}, reqRepoActionsReader, actions.MustEnableActions)
+			m.Get("/artifacts", repo.SetWhitespaceBehavior, repo.GetPullDiffStats, repo.ViewPullArtifacts)
 			m.Get("/merge_box", repo.ViewPullMergeBox)
 			m.Group("/commits", func() {
 				m.Get("", repo.SetWhitespaceBehavior, repo.GetPullDiffStats, repo.ViewPullCommits)

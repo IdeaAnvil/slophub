@@ -1,0 +1,20 @@
+:root {
+  --slophub-orange: #f6a400;
+  --slophub-ink: #1d1500;
+  --slophub-hover: color-mix(in srgb, var(--slophub-orange) 80%, white);
+  --color-logo: var(--slophub-orange);
+  --color-primary-alpha-10: color-mix(in srgb, var(--slophub-orange) 10%, transparent);
+  --color-primary-alpha-20: color-mix(in srgb, var(--slophub-orange) 20%, transparent);
+  --color-primary-alpha-30: color-mix(in srgb, var(--slophub-orange) 30%, transparent);
+  --color-primary-alpha-40: color-mix(in srgb, var(--slophub-orange) 40%, transparent);
+  --color-primary-alpha-50: color-mix(in srgb, var(--slophub-orange) 50%, transparent);
+  --color-primary-alpha-60: #f6a40099;
+  --color-primary-alpha-70: color-mix(in srgb, var(--slophub-orange) 70%, transparent);
+  --color-primary-alpha-80: color-mix(in srgb, var(--slophub-orange) 80%, transparent);
+  --color-primary-alpha-90: color-mix(in srgb, var(--slophub-orange) 90%, transparent);
+  --color-primary-hover: var(--color-primary-dark-1);
+  --color-primary-active: var(--color-primary-dark-2);
+  --color-info-text: var(--color-primary);
+  --color-info-bg: var(--color-primary-light-6);
+  --color-info-border: var(--color-primary-light-4);
+}

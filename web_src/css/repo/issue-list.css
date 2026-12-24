@@ -60,14 +60,6 @@
   display: inline-block;
 }
 
-#issue-list .checklist progress::-webkit-progress-value {
-  background-color: var(--color-secondary-dark-4);
-}
-
-#issue-list .checklist progress::-moz-progress-bar {
-  background-color: var(--color-secondary-dark-4);
-}
-
 .label-filter-archived-toggle {
   margin: 8px 10px;
   font-size: 12px;

@@ -13,7 +13,7 @@
 			{{- if .PullRequest.IsWorkInProgress ctx -}}
 				{{- svg "octicon-git-pull-request-draft" 16 "tw-text-text-light" -}}
 			{{- else -}}
-				{{- svg "octicon-git-pull-request" 16 "tw-text-green" -}}
+				{{- svg "octicon-git-pull-request" 16 "tw-text-primary" -}}
 			{{- end -}}
 		{{- end -}}
 	{{- end -}}
@@ -21,6 +21,6 @@
 	{{- if .IsClosed -}}
 		{{- svg "octicon-issue-closed" 16 "tw-text-red" -}}
 	{{- else -}}
-		{{- svg "octicon-issue-opened" 16 "tw-text-green" -}}
+		{{- svg "octicon-issue-opened" 16 "tw-text-primary" -}}
 	{{- end -}}
 {{- end -}}

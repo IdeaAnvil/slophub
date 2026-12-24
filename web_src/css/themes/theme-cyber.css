@@ -1,0 +1,182 @@
+@import "./base/dark.css";
+
+gitea-theme-meta-info {
+  --theme-display-name: "Cyber";
+  --theme-color-scheme: "dark";
+}
+
+/* SweetPodio – Regengasse */
+:root {
+  --cyber-pink: #ff6b9a;
+  --cyber-alt: #0e131d;
+  --cyber-raised: #18202e;
+  --cyber-muted: #8692a6;
+  --cyber-selection: color-mix(in srgb, var(--slophub-orange) 28%, transparent);
+  --color-body: #0a0e16;
+  --color-box-body: #111722;
+  --color-box-header: var(--cyber-raised);
+  --color-box-body-highlight: var(--cyber-raised);
+  --color-text-dark: #f4f1e6;
+  --color-text: #dfe5ee;
+  --color-text-light: #bec9da;
+  --color-text-light-1: #a7b3c6;
+  --color-text-light-2: #97a4b9;
+  --color-text-light-3: var(--cyber-muted);
+  --color-secondary: #222c3d;
+  --color-secondary-dark-1: #2a3549;
+  --color-secondary-dark-2: #35435a;
+  --color-secondary-dark-3: #475570;
+  --color-secondary-dark-4: #64728a;
+  --color-secondary-light-1: var(--cyber-raised);
+  --color-secondary-light-2: var(--color-box-body);
+  --color-secondary-light-3: var(--cyber-alt);
+  --color-secondary-light-4: var(--color-body);
+  --color-secondary-bg: var(--cyber-raised);
+  --color-nav-bg: var(--cyber-raised);
+  --color-nav-hover-bg: var(--color-body);
+  --color-secondary-nav-bg: var(--cyber-raised);
+  --color-footer: var(--cyber-alt);
+  --color-menu: var(--color-box-body);
+  --color-card: var(--color-box-body);
+  --color-button: var(--cyber-raised);
+  --color-input-background: var(--cyber-alt);
+  --color-input-toggle-background: var(--color-secondary);
+  --color-code-bg: var(--cyber-alt);
+  --color-markup-code-block: var(--cyber-alt);
+  --color-markup-code-inline: var(--color-secondary);
+  --color-timeline: var(--color-secondary);
+  --color-hover: color-mix(in srgb, var(--slophub-orange) 5%, transparent);
+  --color-hover-opaque: color-mix(in srgb, var(--slophub-orange) 5%, var(--color-body));
+  --color-active: var(--color-primary-alpha-10);
+  --color-accent: var(--slophub-orange);
+  --color-label-bg: var(--color-primary-light-5);
+  --color-label-text: var(--color-primary-dark-4);
+  --color-label-hover-bg: var(--color-primary-light-4);
+  --color-label-active-bg: var(--color-primary-light-3);
+  --color-tooltip-bg: var(--color-secondary);
+  --color-console-bg: var(--color-body);
+  --color-console-hover-bg: var(--cyber-raised);
+  --color-console-active-bg: var(--color-secondary);
+  --color-console-link: var(--slophub-orange);
+  --color-editor-selection: var(--cyber-selection);
+  --color-error-text: var(--cyber-pink);
+  --color-error-bg: #301725;
+  --color-error-bg-hover: #412033;
+  --color-error-bg-active: #522740;
+  --color-error-border: #813551;
+  --color-danger: var(--cyber-pink);
+  --color-red: var(--cyber-pink);
+  --color-red-light: #ff92b5;
+  --color-red-dark-1: #ff86ad;
+  --color-red-dark-2: #ff9fbe;
+  --color-success-text: #39ff88;
+  --color-success-bg: #0f2c24;
+  --color-success-border: #206447;
+  --color-warning-text: var(--slophub-orange);
+  --color-diff-added-fg: var(--color-success-text);
+  --color-diff-added-row-bg: var(--color-success-bg);
+  --color-diff-added-linenum-bg: #0f3a36;
+  --color-diff-added-word-bg: var(--color-success-border);
+  --color-diff-removed-fg: var(--cyber-pink);
+  --color-diff-removed-row-bg: var(--color-error-bg);
+  --color-diff-removed-linenum-bg: var(--color-error-bg-hover);
+  --color-diff-removed-word-bg: var(--color-error-border);
+  --color-syntax-keyword: var(--slophub-orange);
+  --color-syntax-control: var(--slophub-hover);
+  --color-syntax-string: var(--color-primary-dark-4);
+  --color-syntax-comment: var(--cyber-muted);
+  --color-syntax-invalid: var(--cyber-pink);
+
+  scrollbar-color: var(--color-secondary-dark-1) var(--color-body);
+}
+
+body {
+  background-image: repeating-linear-gradient(103deg, transparent 0 22px, color-mix(in srgb, var(--slophub-orange) 3%, transparent) 22px 23px, transparent 23px 61px);
+}
+
+::selection,
+relative-time::part(root)::selection {
+  background: var(--cyber-selection);
+}
+
+#navbar {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--slophub-orange) 14%, transparent), 0 10px 28px -14px color-mix(in srgb, var(--slophub-orange) 35%, transparent);
+}
+
+#navbar .item.active,
+.ui.secondary.menu .active.item,
+.ui.secondary.pointing.menu .active.item,
+.ui.secondary.pointing.menu .active.item:hover,
+.markup :is(h1, h2, h3, h4) {
+  color: var(--slophub-orange);
+  text-shadow: 0 0 8px var(--color-primary-alpha-40);
+}
+
+a:not(.button):hover {
+  text-shadow: 0 0 6px color-mix(in srgb, var(--slophub-orange) 45%, transparent);
+}
+
+.markup pre {
+  border-left: 3px solid var(--slophub-orange);
+  box-shadow: inset 3px 0 8px -4px color-mix(in srgb, var(--slophub-orange) 67%, transparent);
+}
+
+img.avatar {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--slophub-orange) 45%, transparent), 0 0 6px var(--color-primary-alpha-20);
+}
+
+.ui.primary.button:not(.basic),
+.ui.primary.buttons .button:not(.basic),
+.twilight-intro a:first-child {
+  border-color: var(--slophub-hover);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--slophub-orange) 33%, transparent);
+}
+
+.ui.cancel.button,
+.ui.basic.primary.button,
+.twilight-intro a:not(:first-child) {
+  border-color: var(--color-primary-alpha-70);
+  color: var(--color-primary-dark-4);
+  box-shadow: inset 0 0 8px color-mix(in srgb, var(--slophub-orange) 15%, transparent), 0 0 8px color-mix(in srgb, var(--slophub-orange) 25%, transparent);
+}
+
+.ui.cancel.button:hover,
+.ui.basic.primary.button:hover {
+  background: var(--color-primary-light-5);
+  color: var(--color-white);
+}
+
+.ui.red.label:not(.basic) {
+  --color-white: var(--color-body);
+}
+
+.ui.red.button:not(.basic),
+.ui.red.buttons .button:not(.basic) {
+  color: var(--color-body);
+}
+
+.ui.form :is(input, textarea, select):focus,
+.ui.input input:focus {
+  border-color: var(--slophub-orange);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--slophub-orange) 45%, transparent), 0 0 10px color-mix(in srgb, var(--slophub-orange) 25%, transparent);
+}
+
+.full.height:has(> .twilight) #navbar {
+  --color-nav-bg: var(--cyber-raised);
+  --color-nav-text: #dfe5ee;
+  --color-nav-hover-bg: var(--color-body);
+}
+
+.twilight {
+  --twilight-sun: var(--slophub-orange);
+  --twilight-sun-hover: var(--slophub-hover);
+  --twilight-ink: var(--slophub-ink);
+  --twilight-shade: #0e131de6;
+  --twilight-shade-hover: var(--color-primary-light-5);
+  --twilight-border: var(--color-primary-alpha-70);
+}
+
+.twilight-intro h1 {
+  color: var(--color-text-dark);
+  text-shadow: 0 0 12px var(--color-primary-alpha-30);
+}
