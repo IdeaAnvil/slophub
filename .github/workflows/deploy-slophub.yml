@@ -1,0 +1,39 @@
+name: Deploy Slophub Demo
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: slophub-demo-request
+  cancel-in-progress: false
+
+jobs:
+  request:
+    if: github.repository == 'IdeaAnvil/slophub' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request deployment of vrs/main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/git"
+          branch=slophub-demo-request
+          sha=$(gh api "$api/ref/heads/vrs/main" --jq .object.sha)
+          [[ $sha =~ ^[0-9a-f]{40}$ ]]
+          current=$(gh api "$api/matching-refs/heads/$branch" --jq '.[] | select(.ref == "refs/heads/slophub-demo-request") | .object.sha')
+          if [[ -z $current ]]; then
+            gh api -X POST "$api/refs" -f ref="refs/heads/$branch" -f sha="$sha" --silent
+          elif [[ $current != "$sha" ]]; then
+            gh api -X PATCH "$api/refs/heads/$branch" -f sha="$sha" -F force=false --silent
+          fi
+          {
+            echo "### Slophub demo requested"
+            echo "Commit [$sha]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$sha)"
+            echo
+            echo "The internal deployment workflow checks every five minutes. This run confirms the request only."
+            echo "If vrs/main advances before rollout, run this workflow again to request the newer commit."
+          } >> "$GITHUB_STEP_SUMMARY"
