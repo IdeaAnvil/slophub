@@ -1,0 +1,46 @@
+# To enable, copy this file to .gitea/workflows/ and ai-review.ts to tools/, and add the secret AI_REVIEW_KEY.
+name: AI review
+
+on:
+  pull_request_target: # takes the workflow and the script from the base branch, so a pull request cannot change them
+    types: [opened, reopened, labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    name: AI review
+    # forks and drafts are only reviewed when someone with write access adds the label
+    if: >-
+      github.event.action == 'label_updated'
+      && contains(github.event.changes.added_labels.*.name, 'ai-review')
+      || github.event.action != 'label_updated'
+      && !github.event.pull_request.draft
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: ai-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - run: git fetch origin "refs/pull/$AI_REVIEW_PULL/head" # only fetched for reading, never checked out
+        env:
+          AI_REVIEW_PULL: ${{ github.event.pull_request.number }}
+      - run: node tools/ai-review.ts "$BASE" "$HEAD"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          AI_REVIEW_PULL: ${{ github.event.pull_request.number }}
+          AI_REVIEW_URL: https://openrouter.ai/api/v1
+          AI_REVIEW_KEY: ${{ secrets.AI_REVIEW_KEY }}
+          AI_REVIEW_MODEL: deepseek/deepseek-v4.1-flash-1214
+          AI_REVIEW_PARALLEL: 24
+          AI_REVIEW_CHUNK_KB: 64
+          AI_REVIEW_MAX_TOKENS: 64000
+          AI_REVIEW_OPTIONS: '{"reasoning":{"effort":"medium"},"provider":{"data_collection":"deny","sort":"throughput","require_parameters":true}}'
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
