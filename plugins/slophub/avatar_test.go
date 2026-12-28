@@ -20,7 +20,7 @@ import (
 
 func TestDefaultAvatarURL(t *testing.T) {
 	defer test.MockVariableValue(&setting.AppSubURL, "/sub")()
-	u := &user_model.User{ID: 1, Type: user_model.UserTypeIndividual}
+	u := &user_model.User{ID: 1}
 	assert.Equal(t, "/sub/assets/img/sloppy-classic.png", defaultAvatarURL(plugins.AvatarInfo{
 		ID: u.ID, Name: u.Name, Email: u.Email, IsIndividual: true,
 	}))

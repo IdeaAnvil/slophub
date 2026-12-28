@@ -378,6 +378,7 @@ func TestPullActions(t *testing.T) {
 	for _, page := range []string{runURL, jobURL, runURL + "/attempts/1"} {
 		resp := session.MakeRequest(t, NewRequest(t, "GET", page), http.StatusOK)
 		view := NewHTMLParser(t, resp.Body).doc.Find("#repo-action-view")
+		assert.Contains(t, view.AttrOr("data-favicon", ""), `fill="#f6a400"`)
 		assert.Equal(t, runURL, view.AttrOr("data-pull-run-link", ""))
 		endpoint := view.AttrOr("data-actions-view-url", "")
 		assert.Equal(t, "/user2/repo1/actions"+page[len(base):], endpoint)

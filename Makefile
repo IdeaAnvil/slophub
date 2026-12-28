@@ -143,6 +143,7 @@ EDITORCONFIG_FILES := $(TEMPLATE_DIRS) .github/workflows options/locale/locale_e
 GO_SOURCES := $(wildcard *.go)
 GO_SOURCES += $(shell find $(GO_DIRS) -type f -name "*.go")
 GO_SOURCES += $(GENERATED_GO_DEST)
+PLUGIN_ASSETS := $(shell find plugins -type f \( -path '*/templates/*' -o -path '*/locales/*' -o -path '*/public/*' \) 2>/dev/null)
 
 ESLINT_CONCURRENCY ?= 2
 ESLINT_ARGS := --color --max-warnings=0 --concurrency $(ESLINT_CONCURRENCY)
@@ -512,7 +513,7 @@ generate-go: $(TAGS_PREREQ)
 security-check:
 	go run $(GOVULNCHECK_PACKAGE) -show color ./... || true
 
-$(EXECUTABLE): $(GO_SOURCES) $(TAGS_PREREQ)
+$(EXECUTABLE): $(GO_SOURCES) $(PLUGIN_ASSETS) $(TAGS_PREREQ)
 	CGO_ENABLED="$(CGO_ENABLED)" CGO_CFLAGS="$(CGO_CFLAGS)" $(GO) build -v $(EXTRA_GOFLAGS) -tags '$(TAGS)' -ldflags '-s -w $(LDFLAGS)' -o $@
 
 $(DIST_DIRS):
@@ -648,7 +649,7 @@ generate-images: generate-plugin-assets | node_modules ## generate images
 
 .PHONY: generate-plugin-assets
 generate-plugin-assets: | node_modules
-	node plugins/slophub/tools/generate-assets.ts
+	@for generator in $(wildcard plugins/*/tools/generate-assets.ts); do node "$$generator" || exit 1; done
 
 .PHONY: generate-codemirror-languages
 generate-codemirror-languages: | node_modules ## generate codemirror languages

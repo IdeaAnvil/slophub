@@ -57,6 +57,9 @@ jobs:
             backend:
               - "**/*.go"
               - "templates/**/*.tmpl"
+              - "plugins/*/templates/**"
+              - "plugins/*/locales/**"
+              - "plugins/*/public/**"
               - "public/assets/emoji.json"
               - "go.mod"
               - "go.sum"
@@ -73,6 +76,11 @@ jobs:
             frontend:
               - "*.ts"
               - "web_src/**"
+              - "plugins/*/web_src/**"
+              - "plugins/*/assets/**"
+              - "plugins/*/public/assets/img/favicon.svg"
+              - "plugins/*/templates/**"
+              - "plugins/*/tools/**"
               - "tools/**/*.ts"
               - "tools/**/*.json"
               - "tools/playwright.sh"
@@ -98,6 +106,7 @@ jobs:
             templates:
               - "tools/lint-templates-*.ts"
               - "templates/**/*.tmpl"
+              - "plugins/*/templates/**/*.tmpl"
               - "pyproject.toml"
               - "uv.lock"
 

@@ -58,18 +58,18 @@ func TestRegisterAndLayers(t *testing.T) {
 func TestEventsRoutesAndAvatarResolvers(t *testing.T) {
 	resetRegistryForTest(t)
 
-	var got []string
+	var got []any
 	On("test.event", func(ctx, payload any) {
-		got = append(got, ctx.(string), payload.(string))
+		got = append(got, ctx, payload)
 	})
 	Emit("ctx", "test.event", "payload")
-	assert.Equal(t, []string{"ctx", "payload"}, got)
+	assert.Equal(t, []any{"ctx", "payload"}, got)
 
 	OnRoutes("test.routes", func(api any) {
-		got = append(got, api.(string))
+		got = append(got, api)
 	})
 	EmitRoutes("test.routes", "api")
-	assert.Equal(t, []string{"ctx", "payload", "api"}, got)
+	assert.Equal(t, []any{"ctx", "payload", "api"}, got)
 
 	OnAvatarURL(func(info AvatarInfo) string { return "first" })
 	OnAvatarURL(func(info AvatarInfo) string { return "second" })

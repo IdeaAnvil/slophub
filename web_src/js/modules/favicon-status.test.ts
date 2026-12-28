@@ -15,15 +15,17 @@ test('buildStatusFaviconSvg uses action status icons', () => {
 
 test('syncActionRunFavicon updates favicon links', () => {
   document.head.innerHTML = `
-    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-    <link rel="alternate icon" href="/assets/img/favicon.png" type="image/png">
+    <link rel="icon" href="/assets/img/favicon.svg?v=sloppy-1" type="image/svg+xml">
+    <link rel="alternate icon" href="/assets/img/favicon.png?v=sloppy-1" type="image/png">
   `;
   const links = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]'));
+  const original = links.map((link) => link.href);
   syncActionRunFavicon('running');
   for (const link of links) {
     expect(link.href).toMatch(/^data:image\/svg\+xml,/);
     expect(decodeURIComponent(link.href)).toContain('data-actions-status-name="running"');
   }
   resetActionFavicon();
-  expect(links[0].href).toContain('favicon.svg');
+  expect(links).toHaveLength(2);
+  expect(links.map((link) => link.href)).toEqual(original);
 });

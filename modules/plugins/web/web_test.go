@@ -34,6 +34,7 @@ func TestRoutesWrapper(t *testing.T) {
 	OnRoutes("test.routes", func(received *RouteAPI) {
 		got = received
 	})
+	assert.Panics(t, func() { plugins.EmitRoutes("test.routes", "invalid") })
 	EmitRoutes("test.routes", api)
 	require.Same(t, api, got)
 }

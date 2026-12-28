@@ -4,6 +4,8 @@
 package web
 
 import (
+	"fmt"
+
 	"gitea.dev/modules/plugins"
 	webmodule "gitea.dev/modules/web"
 	"gitea.dev/services/context"
@@ -22,7 +24,11 @@ type RouteAPI struct {
 
 func OnRoutes(point string, handler func(*RouteAPI)) {
 	plugins.OnRoutes(point, func(api any) {
-		handler(api.(*RouteAPI))
+		routes, ok := api.(*RouteAPI)
+		if !ok {
+			panic(fmt.Sprintf("route point %q: expected *web.RouteAPI, got %T", point, api))
+		}
+		handler(routes)
 	})
 }
 

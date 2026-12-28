@@ -7,6 +7,7 @@ import (
 	"context"
 	"html"
 	"html/template"
+	"io/fs"
 	"net/http"
 	"strconv"
 	"strings"
@@ -108,6 +109,15 @@ func (c TemplateContext) ScriptImport(path string, typ ...string) template.HTML 
 		panic("unsupported script type: " + typ[0])
 	}
 	return template.HTML(`<script nonce="` + c.CspScriptNonce() + `" src="` + html.EscapeString(public.AssetURI(path)) + `"></script>`)
+}
+
+func (c TemplateContext) PluginFavicon() string {
+	for _, layer := range plugins.PublicLayers() {
+		if svg, err := fs.ReadFile(layer, "assets/img/favicon.svg"); err == nil {
+			return string(svg)
+		}
+	}
+	return ""
 }
 
 func (c TemplateContext) PluginStylesheets() template.HTML {
