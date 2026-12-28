@@ -28,6 +28,7 @@ const themes: Record<string, string> = {};
 for (const path of globSync('web_src/css/themes/*.css', {cwd: import.meta.dirname})) {
   themes[parse(path).name] = join(import.meta.dirname, path);
 }
+const pluginWebDirs = globSync('plugins/*/web_src', {cwd: import.meta.dirname});
 const pluginInputs: Record<string, string> = {};
 for (const path of globSync('plugins/*/web_src/js/index.ts', {cwd: import.meta.dirname})) {
   const name = path.split('/')[1];
@@ -250,7 +251,7 @@ export default defineConfig(commonViteOpts({
         'node_modules',
         'public',
         'web_src',
-        'plugins',
+        ...pluginWebDirs,
         // do not add any other directories here, unless you are absolutely sure it's safe to expose them to the public
       ],
     },

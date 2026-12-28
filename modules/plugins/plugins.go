@@ -14,6 +14,8 @@ type Plugin struct {
 	Name            string
 	Templates       fs.FS
 	Public          fs.FS
+	Locales         fs.FS    // root contains locale_*.json files
+	ThemeSources    []string // CSS theme source paths relative to the repository root (for Vite dev mode)
 	FrontendScripts []string
 	FrontendStyles  []string
 }

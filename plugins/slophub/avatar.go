@@ -42,10 +42,20 @@ func defaultAvatarURL(info plugins.AvatarInfo) string {
 	return setting.AppSubURL + "/assets/img/sloppy-" + defaultSloppyAvatarName(info.ID) + ".png"
 }
 
+func defaultSloppyAvatarForUser(u *user_model.User) string {
+	if !u.IsIndividual() || u.UseCustomAvatar {
+		return ""
+	}
+	if u.Avatar != "" && u.Avatar != avatar.HashAvatar(u.ID, []byte(util.IfZero(u.Email, u.Name))) {
+		return ""
+	}
+	return defaultSloppyAvatarName(u.ID)
+}
+
 func currentSloppyAvatar(u *user_model.User, disableGravatar bool) string {
 	if !u.UseCustomAvatar {
 		if disableGravatar {
-			return defaultSloppyAvatarName(u.ID)
+			return defaultSloppyAvatarForUser(u)
 		}
 		return ""
 	}

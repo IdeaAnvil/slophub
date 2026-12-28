@@ -8,6 +8,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -152,6 +153,22 @@ func viteDevModuleID(srcPath string) string {
 	return filepath.ToSlash(util.FilePathJoinAbs(setting.StaticRootPath, srcPath))
 }
 
+// isPluginDevSourcePath limits Vite dev proxying to plugin frontend sources.
+func isPluginDevSourcePath(requestPath string) bool {
+	if pathpkg.Clean(requestPath) != requestPath {
+		return false
+	}
+	rest, ok := strings.CutPrefix(requestPath, "/plugins/")
+	if !ok {
+		return false
+	}
+	name, rest, ok := strings.Cut(rest, "/")
+	if !ok || name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
+		return false
+	}
+	return strings.HasPrefix(rest, "web_src/")
+}
+
 // IsViteDevRequest returns true if the request should be proxied to the Vite dev server.
 // Ref: Vite source packages/vite/src/node/constants.ts and packages/vite/src/shared/constants.ts
 func IsViteDevRequest(req *http.Request) bool {
@@ -171,7 +188,7 @@ func IsViteDevRequest(req *http.Request) bool {
 	// local source requests (VITE-DEV-SERVER-SECURITY: don't serve sensitive files outside the allowed paths)
 	if strings.HasPrefix(path, "/node_modules/") ||
 		strings.HasPrefix(path, "/public/assets/") ||
-		strings.HasPrefix(path, "/plugins/") ||
+		isPluginDevSourcePath(path) ||
 		strings.HasPrefix(path, "/web_src/") {
 		return true
 	}

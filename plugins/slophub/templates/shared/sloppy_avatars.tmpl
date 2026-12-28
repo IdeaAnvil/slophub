@@ -1,4 +1,4 @@
-<fieldset class="field sloppy-avatars">
+<fieldset class="field sloppy-avatars {{if .Err_Avatar}}error{{end}}">
 	<legend>Sloppy · {{ctx.Locale.Tr "settings.avatar"}}</legend>
 	<div class="tw-grid tw-gap-3">
 		{{range .SloppyAvatars}}

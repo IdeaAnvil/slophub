@@ -11,13 +11,13 @@ import (
 
 type RouteAPI struct {
 	Router               *webmodule.Router
-	ReqSignIn            any
-	ReqSignOut           any
-	OptSignIn            any
-	CrossOriginProtect   any
-	AdminReq             any
-	ReqRepoActionsReader any
-	MustEnableActions    any
+	ReqSignIn            func(*context.Context)
+	ReqSignOut           func(*context.Context)
+	OptSignIn            func(*context.Context)
+	CrossOriginProtect   func(*context.Context)
+	AdminReq             func(*context.Context)
+	ReqRepoActionsReader func(*context.Context)
+	MustEnableActions    func(*context.Context)
 }
 
 func OnRoutes(point string, handler func(*RouteAPI)) {

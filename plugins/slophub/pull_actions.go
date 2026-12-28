@@ -128,7 +128,7 @@ func ViewPullActions(ctx *context.Context) {
 	if info == nil {
 		return
 	}
-	pr := info.PullRequest()
+	pr := info.PullRequest
 	opts, ok := pullRunOptionsFor(ctx, pr, info.CompareInfo.HeadCommitID)
 	if !ok {
 		return

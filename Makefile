@@ -131,13 +131,14 @@ GO_LICENSE_FILE := assets/go-licenses.json
 
 TAR_EXCLUDES := .git data indexers queues log node_modules $(EXECUTABLE) $(DIST) $(MAKE_EVIDENCE_DIR) $(AIR_TMP_DIR)
 
-GO_DIRS := build cmd modelmigration models modules routers services tests tools
+GO_DIRS := build cmd modelmigration models modules plugins routers services tests tools
 WEB_DIRS := web_src/js web_src/css $(wildcard plugins/*/web_src/js) $(wildcard plugins/*/web_src/css)
 
 ESLINT_FILES := web_src/js tools *.ts tests/e2e $(wildcard plugins/*/web_src)
 STYLELINT_FILES := web_src/css web_src/js/components/*.vue plugins/*/web_src/css plugins/*/web_src/js/components/*.vue
 SPELLCHECK_FILES := $(GO_DIRS) $(WEB_DIRS) plugins templates options/locale/locale_en-US.json .github $(wildcard *.go *.md *.yml *.yaml *.toml)
-EDITORCONFIG_FILES := templates .github/workflows options/locale/locale_en-US.json
+TEMPLATE_DIRS := templates $(wildcard plugins/*/templates)
+EDITORCONFIG_FILES := $(TEMPLATE_DIRS) .github/workflows options/locale/locale_en-US.json
 
 GO_SOURCES := $(wildcard *.go)
 GO_SOURCES += $(shell find $(GO_DIRS) -type f -name "*.go")
@@ -198,7 +199,7 @@ clean: ## delete backend and integration files
 .PHONY: fmt
 fmt: ## format the Go and template code
 	$(GO) run $(GOLANGCI_LINT_PACKAGE) fmt
-	$(eval TEMPLATES := $(shell find templates -type f -name '*.tmpl'))
+	$(eval TEMPLATES := $(shell find $(TEMPLATE_DIRS) -type f -name '*.tmpl'))
 	@# strip whitespace after '{{' or '(' and before '}}' or ')' unless there is only
 	@# whitespace before it
 	@$(SED_INPLACE) \
@@ -208,7 +209,7 @@ fmt: ## format the Go and template code
 
 .PHONY: fmt-check
 fmt-check: fmt
-	@diff=$$(git diff --color=always $(GO_SOURCES) templates); \
+	@diff=$$(git diff --color=always $(GO_SOURCES) $(TEMPLATE_DIRS)); \
 	if [ -n "$$diff" ]; then \
 	  echo "Please run 'make fmt' and commit the result:"; \
 	  printf "%s" "$${diff}"; \
@@ -353,7 +354,7 @@ lint-shell: ## lint shell scripts
 .PHONY: lint-templates
 lint-templates: .venv node_modules ## lint template files
 	@node tools/lint-templates-svg.ts
-	@uv run --frozen djlint $(shell find templates -type f -iname '*.tmpl')
+	@uv run --frozen djlint $(shell find $(TEMPLATE_DIRS) -type f -iname '*.tmpl')
 
 .PHONY: lint-yaml
 lint-yaml: .venv ## lint yaml files
@@ -642,8 +643,12 @@ generate-emoji: ## update emoji data from Unicode
 	$(GO) run build/generate-emoji.go
 
 .PHONY: generate-images
-generate-images: | node_modules ## generate images
+generate-images: generate-plugin-assets | node_modules ## generate images
 	cd tools && node generate-images.ts $(TAGS)
+
+.PHONY: generate-plugin-assets
+generate-plugin-assets: | node_modules
+	node plugins/slophub/tools/generate-assets.ts
 
 .PHONY: generate-codemirror-languages
 generate-codemirror-languages: | node_modules ## generate codemirror languages

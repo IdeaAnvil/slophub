@@ -30,3 +30,18 @@ func TestPrettyNumber(t *testing.T) {
 	assert.Equal(t, "1,000,000", l.PrettyNumber(1000000))
 	assert.Equal(t, "1,000,000.1", l.PrettyNumber(1000000.1))
 }
+
+func TestMergeLocaleJSON(t *testing.T) {
+	base := []byte(`{"a":"base-a","nested":{"x":"base-x"}}`)
+	extra := []byte(`{"a":"plugin-a","b":"plugin-b","nested":{"y":"plugin-y"}}`)
+	merged, err := mergeLocaleJSON(base, extra)
+	assert.NoError(t, err)
+	store := i18n.NewLocaleStore()
+	assert.NoError(t, store.AddLocaleByJSON("en-US", "English", merged, nil))
+	locale, ok := store.Locale("en-US")
+	assert.True(t, ok)
+	assert.Equal(t, "plugin-a", locale.TrString("a"))
+	assert.Equal(t, "plugin-b", locale.TrString("b"))
+	assert.Equal(t, "base-x", locale.TrString("nested.x"))
+	assert.Equal(t, "plugin-y", locale.TrString("nested.y"))
+}

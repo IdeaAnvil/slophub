@@ -5,6 +5,7 @@ package slophub
 
 import (
 	"embed"
+	"errors"
 	"io/fs"
 
 	user_model "gitea.dev/models/user"
@@ -14,7 +15,7 @@ import (
 	"gitea.dev/services/context"
 )
 
-//go:embed templates public
+//go:embed templates public locales
 var assets embed.FS
 
 func mustSub(fsys fs.FS, dir string) fs.FS {
@@ -27,9 +28,11 @@ func mustSub(fsys fs.FS, dir string) fs.FS {
 
 func init() {
 	plugins.Register(plugins.Plugin{
-		Name:      "slophub",
-		Templates: mustSub(assets, "templates"),
-		Public:    mustSub(assets, "public"),
+		Name:         "slophub",
+		Templates:    mustSub(assets, "templates"),
+		Public:       mustSub(assets, "public"),
+		Locales:      mustSub(assets, "locales"),
+		ThemeSources: []string{"plugins/slophub/web_src/css/themes/theme-cyber.css"},
 		FrontendScripts: []string{
 			"plugins/slophub/web_src/js/index.ts",
 		},
@@ -57,12 +60,17 @@ func onHome(ctx *context.Context, _ any) {
 
 func onSignUpPage(ctx *context.Context, _ any) {
 	ctx.Data["SloppyAvatars"] = SloppyAvatars
+	if preset := ctx.Req.FormValue("avatar_preset"); preset != "" {
+		ctx.Data["avatar_preset"] = preset
+	}
 }
 
 func onSignUpValidate(ctx *context.Context, _ any) {
 	preset := ctx.Req.FormValue("avatar_preset")
 	if preset != "" && !isSloppyAvatar(preset) {
-		ctx.Status(400)
+		ctx.Data["Err_Avatar"] = true
+		ctx.Data["HasError"] = true
+		ctx.Flash.Error(ctx.Tr("auth.avatar_preset_invalid"))
 	}
 }
 
@@ -99,5 +107,7 @@ func onAvatarPost(ctx *context.Context, payload any) {
 		return
 	}
 	request.Handled = true
-	request.Err = uploadSloppyAvatar(ctx, ctx.Doer, preset)
+	if err := uploadSloppyAvatar(ctx, ctx.Doer, preset); err != nil {
+		request.Err = errors.New(ctx.Locale.TrString("auth.avatar_preset_invalid"))
+	}
 }

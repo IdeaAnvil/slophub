@@ -629,8 +629,15 @@ func GetPullCommits(ctx *context.Context) {
 	ctx.JSON(http.StatusOK, resp)
 }
 
+// PullRequestTabInfo is the exported context passed to custom pull request tab handlers.
+type PullRequestTabInfo struct {
+	Issue       *issues_model.Issue
+	PullRequest *issues_model.PullRequest
+	CompareInfo git_service.CompareInfo
+}
+
 // PreparePullRequestTab prepares common template data for custom pull request tabs.
-func PreparePullRequestTab(ctx *context.Context) *pullRequestViewInfo {
+func PreparePullRequestTab(ctx *context.Context) *PullRequestTabInfo {
 	ctx.Data["PageIsPullList"] = true
 	issue, ok := getPullInfo(ctx)
 	if !ok {
@@ -643,12 +650,7 @@ func PreparePullRequestTab(ctx *context.Context) *pullRequestViewInfo {
 	}
 	ctx.Data["HasIssuesOrPullsWritePermission"] = ctx.Repo.Permission.CanWriteIssuesOrPulls(issue.IsPull)
 	ctx.Data["IsIssuePoster"] = ctx.IsSigned && issue.IsPoster(ctx.Doer.ID)
-	return info
-}
-
-// PullRequest returns the pull request represented by the tab info.
-func (prInfo *pullRequestViewInfo) PullRequest() *issues_model.PullRequest {
-	return prInfo.issue.PullRequest
+	return &PullRequestTabInfo{Issue: issue, PullRequest: issue.PullRequest, CompareInfo: info.CompareInfo}
 }
 
 // ViewPullCommits show commits for a pull request

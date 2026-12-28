@@ -30,6 +30,16 @@ func TestSignup(t *testing.T) {
 
 	page := MakeRequest(t, NewRequest(t, "GET", "/user/sign_up"), http.StatusOK)
 	assert.Equal(t, len(slophub.SloppyAvatars), NewHTMLParser(t, page.Body).Find("input[name=avatar_preset]").Length())
+	invalid := NewRequestWithValues(t, "POST", "/user/sign_up", map[string]string{
+		"avatar_preset": "unknown",
+		"user_name":     "invalidUser",
+		"email":         "invalidUser@example.com",
+		"password":      "examplePassword!1",
+		"retype":        "examplePassword!1",
+	})
+	resp := MakeRequest(t, invalid, http.StatusOK)
+	assert.Contains(t, resp.Body.String(), "Please choose a valid Sloppy avatar.")
+	unittest.AssertNotExistsBean(t, &user_model.User{Name: "invalidUser"})
 	req := NewRequestWithValues(t, "POST", "/user/sign_up", map[string]string{
 		"avatar_preset": "helmet",
 		"user_name":     "exampleUser",
