@@ -7,6 +7,7 @@ import (
 	"context"
 	"html"
 	"html/template"
+	"io/fs"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 
 	user_model "gitea.dev/models/user"
 	"gitea.dev/modules/httplib"
+	"gitea.dev/modules/plugins"
 	"gitea.dev/modules/public"
 	"gitea.dev/modules/reqctx"
 	"gitea.dev/modules/setting"
@@ -107,6 +109,31 @@ func (c TemplateContext) ScriptImport(path string, typ ...string) template.HTML 
 		panic("unsupported script type: " + typ[0])
 	}
 	return template.HTML(`<script nonce="` + c.CspScriptNonce() + `" src="` + html.EscapeString(public.AssetURI(path)) + `"></script>`)
+}
+
+func (c TemplateContext) PluginFavicon() string {
+	for _, layer := range plugins.PublicLayers() {
+		if svg, err := fs.ReadFile(layer, "assets/img/favicon.svg"); err == nil {
+			return string(svg)
+		}
+	}
+	return ""
+}
+
+func (c TemplateContext) PluginStylesheets() template.HTML {
+	var b strings.Builder
+	for _, src := range plugins.FrontendStyles() {
+		b.WriteString(`<link rel="stylesheet" href="` + html.EscapeString(public.AssetURI(src)) + `">`)
+	}
+	return template.HTML(b.String())
+}
+
+func (c TemplateContext) PluginScripts() template.HTML {
+	var b strings.Builder
+	for _, src := range plugins.FrontendScripts() {
+		b.WriteString(string(c.ScriptImport(src, "module")))
+	}
+	return template.HTML(b.String())
 }
 
 func (c TemplateContext) CspScriptNonce() (ret string) {

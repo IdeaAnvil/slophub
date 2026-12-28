@@ -1,0 +1,52 @@
+
+.sloppy-avatars {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+
+.sloppy-avatars legend {
+  margin-bottom: 10px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.sloppy-avatars :is(label, button) {
+  position: relative;
+  cursor: pointer;
+}
+
+.sloppy-avatars input {
+  position: absolute;
+  opacity: 0;
+}
+
+.sloppy-avatars img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 50%;
+  outline-offset: 2px;
+}
+
+.sloppy-avatars :is(label, button):hover img {
+  outline: 2px solid var(--color-primary-alpha-50);
+}
+
+.sloppy-avatars button[aria-pressed="true"] img,
+.sloppy-avatars input:checked + img {
+  outline: 3px solid var(--slophub-orange);
+}
+
+.sloppy-avatars input:focus-visible + img {
+  box-shadow: 0 0 0 6px var(--color-text);
+}
+
+.sloppy-avatars > div {
+  grid-template-columns: repeat(6, minmax(0, 56px));
+}
+
+@media (max-width: 480px) {
+  .sloppy-avatars > div {
+    grid-template-columns: repeat(3, 56px);
+  }
+}

@@ -16,6 +16,7 @@ import (
 
 	"gitea.dev/modules/container"
 	"gitea.dev/modules/log"
+	"gitea.dev/modules/plugins"
 	"gitea.dev/modules/public"
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/util"
@@ -38,6 +39,7 @@ const (
 
 type ThemeMetaInfo struct {
 	FileName       string
+	SourcePath     string
 	InternalName   string
 	DisplayName    string
 	ColorblindType string
@@ -45,7 +47,14 @@ type ThemeMetaInfo struct {
 }
 
 func (info *ThemeMetaInfo) PublicAssetURI() string {
-	return public.AssetURI("web_src/css/themes/theme-" + url.PathEscape(info.InternalName) + ".css")
+	if public.IsViteDevMode() {
+		sourcePath := info.SourcePath
+		if sourcePath == "" {
+			sourcePath = "web_src/css/themes/theme-" + url.PathEscape(info.InternalName) + ".css"
+		}
+		return public.AssetURI(sourcePath)
+	}
+	return setting.StaticURLPrefix + "/assets/css/" + url.PathEscape(info.FileName)
 }
 
 func (info *ThemeMetaInfo) GetDescription() string {
@@ -164,27 +173,56 @@ func collectThemeFiles(dirFS fs.FS, fsPath string) (themes []*ThemeMetaInfo, _ e
 			log.Error("Failed to read theme file %q: %v", fileName, err)
 			continue
 		}
-		themes = append(themes, parseThemeMetaInfo(fileName, util.UnsafeBytesToString(content)))
+		theme := parseThemeMetaInfo(fileName, util.UnsafeBytesToString(content))
+		theme.SourcePath = path.Join(fsPath, fileName)
+		themes = append(themes, theme)
 	}
 	return themes, nil
 }
 
-func loadThemesFromAssets(isViteDevMode bool) (themeList []*ThemeMetaInfo, themeMap map[string]*ThemeMetaInfo) {
-	var themeDir fs.FS
-	var themePath string
+func collectPluginThemeFiles(baseFS fs.FS, sources []string) []*ThemeMetaInfo {
+	var themes []*ThemeMetaInfo
+	for _, source := range sources {
+		fileName := path.Base(source)
+		if !strings.HasPrefix(fileName, fileNamePrefix) || !strings.HasSuffix(fileName, fileNameSuffix) {
+			continue
+		}
+		content, err := fs.ReadFile(baseFS, source)
+		if err != nil {
+			log.Error("Failed to read plugin theme file %q: %v", source, err)
+			continue
+		}
+		theme := parseThemeMetaInfo(fileName, util.UnsafeBytesToString(content))
+		theme.SourcePath = source
+		themes = append(themes, theme)
+	}
+	return themes
+}
 
+func loadThemesFromAssets(isViteDevMode bool) (themeList []*ThemeMetaInfo, themeMap map[string]*ThemeMetaInfo) {
+	var foundThemes []*ThemeMetaInfo
 	if isViteDevMode {
 		// In vite dev mode, Vite serves themes directly from source files.
-		themeDir, themePath = os.DirFS(setting.StaticRootPath), "web_src/css/themes"
+		sourceFS := os.DirFS(setting.StaticRootPath)
+		var err error
+		foundThemes, err = collectThemeFiles(sourceFS, "web_src/css/themes")
+		if err != nil {
+			log.Error("Failed to load theme files: %v", err)
+			return themeList, themeMap
+		}
+		var pluginSources []string
+		for _, plugin := range plugins.All() {
+			pluginSources = append(pluginSources, plugin.ThemeSources...)
+		}
+		foundThemes = append(foundThemes, collectPluginThemeFiles(sourceFS, pluginSources)...)
 	} else {
 		// Without vite dev server, use built assets from AssetFS.
-		themeDir, themePath = public.AssetFS(), "assets/css"
-	}
-
-	foundThemes, err := collectThemeFiles(themeDir, themePath)
-	if err != nil {
-		log.Error("Failed to load theme files: %v", err)
-		return themeList, themeMap
+		var err error
+		foundThemes, err = collectThemeFiles(public.AssetFS(), "assets/css")
+		if err != nil {
+			log.Error("Failed to load theme files: %v", err)
+			return themeList, themeMap
+		}
 	}
 
 	themeList = foundThemes

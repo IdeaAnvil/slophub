@@ -15,6 +15,7 @@ import (
 	"gitea.dev/modules/graceful"
 	"gitea.dev/modules/log"
 	"gitea.dev/modules/metrics"
+	pluginsweb "gitea.dev/modules/plugins/web"
 	"gitea.dev/modules/public"
 	"gitea.dev/modules/reqctx"
 	"gitea.dev/modules/session"
@@ -536,8 +537,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	m.Post("/-/markup", reqSignIn, web.Bind[*structs.MarkupOption](), misc.Markup)
 	m.Post("/-/web-banner/dismiss", misc.WebBannerDismiss)
 	m.Get("/-/web-theme/list", misc.WebThemeList)
-	m.Get("/-/web-theme/wallpapers", misc.Wallpapers)
-	m.Get("/-/web-theme/wallpapers/{name}", misc.Wallpaper)
 	m.Post("/-/web-theme/apply", crossOriginProtect, misc.WebThemeApply)
 
 	m.Group("/explore", func() {
@@ -772,8 +771,7 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	// ***** START: Admin *****
 	m.Group("/-/admin", func() {
 		m.Get("", admin.Dashboard)
-		m.Post("/wallpapers", misc.PublishWallpaper)
-		m.Delete("/wallpapers/{name}", misc.RemoveWallpaper)
+		pluginsweb.EmitRoutes("web.admin", &pluginsweb.RouteAPI{Router: m})
 		m.Get("/system_status", admin.SystemStatus)
 		m.Post("", web.Bind[*forms.AdminDashboardForm](), admin.DashboardPost)
 
@@ -1654,16 +1652,11 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Get("", repo.SetEditorconfigIfExists, repo.SetWhitespaceBehavior, repo.GetPullDiffStats, repo.ViewIssue)
 			m.Get(".diff", repo.DownloadPullDiff)
 			m.Get(".patch", repo.DownloadPullPatch)
-			m.Group("/actions", func() {
-				m.Get("/list", repo.PullActionList)
-				m.Group("", func() {
-					m.Get("", repo.ViewPullActions)
-					m.Get("/runs/{run:[0-9]+}", repo.ViewPullActions)
-					m.Get("/runs/{run:[0-9]+}/jobs/{job:[0-9]+}", repo.ViewPullActions)
-					m.Get("/runs/{run:[0-9]+}/attempts/{attempt:[0-9]+}", repo.ViewPullActions)
-				}, repo.SetWhitespaceBehavior, repo.GetPullDiffStats)
-			}, reqRepoActionsReader, actions.MustEnableActions)
-			m.Get("/artifacts", repo.SetWhitespaceBehavior, repo.GetPullDiffStats, repo.ViewPullArtifacts)
+			pluginsweb.EmitRoutes("web.repo.pull", &pluginsweb.RouteAPI{
+				Router:               m,
+				ReqRepoActionsReader: reqRepoActionsReader,
+				MustEnableActions:    actions.MustEnableActions,
+			})
 			m.Get("/merge_box", repo.ViewPullMergeBox)
 			m.Group("/commits", func() {
 				m.Get("", repo.SetWhitespaceBehavior, repo.GetPullDiffStats, repo.ViewPullCommits)
@@ -1823,6 +1816,17 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Post("/repo-action-view/runs/{run}/jobs/{job}", web.Bind[*actions.ViewRequest](), devtest.MockActionsRunsJobs)
 		})
 	}
+
+	pluginsweb.EmitRoutes("web.root", &pluginsweb.RouteAPI{
+		Router:               m,
+		ReqSignIn:            reqSignIn,
+		ReqSignOut:           reqSignOut,
+		OptSignIn:            optSignIn,
+		CrossOriginProtect:   crossOriginProtect,
+		AdminReq:             adminReq,
+		ReqRepoActionsReader: reqRepoActionsReader,
+		MustEnableActions:    actions.MustEnableActions,
+	})
 
 	m.NotFound(func(w http.ResponseWriter, req *http.Request) {
 		ctx := context.GetWebContext(req.Context())

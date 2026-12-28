@@ -16,6 +16,7 @@ import (
 	"gitea.dev/modules/container"
 	"gitea.dev/modules/httpcache"
 	"gitea.dev/modules/log"
+	"gitea.dev/modules/plugins"
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/util"
 
@@ -27,7 +28,11 @@ func CustomAssets() *assetfs.Layer {
 }
 
 func AssetFS() *assetfs.LayeredFS {
-	return assetfs.Layered(CustomAssets(), BuiltinAssets())
+	layers := make([]*assetfs.Layer, 0, 2+len(plugins.All()))
+	layers = append(layers, CustomAssets())
+	layers = append(layers, plugins.PublicLayers()...)
+	layers = append(layers, BuiltinAssets())
+	return assetfs.Layered(layers...)
 }
 
 func AssetsCors() func(next http.Handler) http.Handler {

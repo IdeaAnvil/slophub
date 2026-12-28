@@ -55,6 +55,8 @@ import (
 	"gitea.dev/services/uinotification"
 	"gitea.dev/services/webhook"
 	websocket_service "gitea.dev/services/websocket"
+
+	_ "gitea.dev/plugins/slophub" // Register Slophub before router initialization.
 )
 
 func mustInit(fn func() error) {

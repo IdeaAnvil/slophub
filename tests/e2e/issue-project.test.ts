@@ -7,7 +7,7 @@ test('assign issue to project and change column', async ({page}) => {
   const user = env.GITEA_TEST_E2E_USER;
   await Promise.all([login(page), apiCreateRepo(page.request, {name: repoName, autoInit: false})]);
   await page.goto(`/${user}/${repoName}/projects/new`);
-  await page.locator('input[name="title"]').fill('Kanban Board');
+  await page.getByRole('textbox', {name: 'Title'}).fill('Kanban Board');
   await page.getByRole('button', {name: 'Create Project'}).click();
   const projectLink = page.locator('.milestone-list a', {hasText: 'Kanban Board'}).first();
   await expect(projectLink).toBeVisible();
@@ -131,7 +131,7 @@ test('create issue with multiple projects pre-selected', async ({page}) => {
     await page.goto(`/${env.GITEA_TEST_E2E_USER}/${repoName}/issues/new`);
 
     // Fill in the issue title
-    await page.locator('input[name="title"]').fill(issueTitle);
+    await page.getByRole('textbox', {name: 'Title'}).fill(issueTitle);
 
     // Open the projects dropdown
     await page.locator('.sidebar-project-combo > .ui.dropdown').click();

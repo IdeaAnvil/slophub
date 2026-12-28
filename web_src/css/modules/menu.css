@@ -409,7 +409,7 @@
 
 .ui.secondary.pointing.menu .active.item,
 .ui.secondary.pointing.menu .active.item:hover {
-  color: var(--color-primary);
+  color: var(--color-text-dark);
 }
 
 @media only screen and (max-width: 767.98px) {

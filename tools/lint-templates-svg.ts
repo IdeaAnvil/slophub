@@ -12,12 +12,14 @@ for (const file of readdirSync(new URL('../public/assets/img/svg', import.meta.u
 const rootPath = fileURLToPath(new URL('..', import.meta.url));
 let hadErrors = false;
 
-for (const file of globSync(fileURLToPath(new URL('../templates/**/*.tmpl', import.meta.url)))) {
-  const content = readFileSync(file, 'utf8');
-  for (const [_, name] of content.matchAll(/svg ["'`]([^"'`]+)["'`]/g)) {
-    if (!knownSvgs.has(name)) {
-      console.info(`SVG "${name}" not found, used in ${relative(rootPath, file)}`);
-      hadErrors = true;
+for (const pattern of ['../templates/**/*.tmpl', '../plugins/*/templates/**/*.tmpl']) {
+  for (const file of globSync(fileURLToPath(new URL(pattern, import.meta.url)))) {
+    const content = readFileSync(file, 'utf8');
+    for (const [_, name] of content.matchAll(/svg ["'`]([^"'`]+)["'`]/g)) {
+      if (!knownSvgs.has(name)) {
+        console.info(`SVG "${name}" not found, used in ${relative(rootPath, file)}`);
+        hadErrors = true;
+      }
     }
   }
 }

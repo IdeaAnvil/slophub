@@ -19,7 +19,6 @@ import {initRepoFileSearch} from './features/repo-findfile.ts';
 import {initMarkupContent} from './markup/content.ts';
 import {initRepoFileView} from './features/file-view.ts';
 import {initUserExternalLogins, initUserCheckAppUrl} from './features/user-auth.ts';
-import {initPullArtifacts} from './features/pull-artifacts.ts';
 import {initRepoPullRequestReview, initRepoIssueFilterItemLabel} from './features/repo-issue.ts';
 import {initRepoEllipsisButton, initCommitStatuses, initAvatarStackPopup, initCommitFileHistoryFollowRename} from './features/repo-commit.ts';
 import {initRepoTopicBar} from './features/repo-home.ts';
@@ -135,7 +134,6 @@ const initPerformanceTracer = callInitFunctions([
   initRepoMigration,
   initRepoMigrationStatusChecker,
   initRepoProjectsView,
-  initPullArtifacts,
   initRepoPullRequestReview,
   initRepoReleaseNew,
   initRepoTopicBar,

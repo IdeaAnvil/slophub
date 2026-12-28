@@ -5,13 +5,17 @@ package translation
 
 import (
 	"context"
+	"fmt"
 	"html/template"
+	"io/fs"
 	"sort"
 	"strings"
 	"sync"
 
+	"gitea.dev/modules/json"
 	"gitea.dev/modules/log"
 	"gitea.dev/modules/options"
+	"gitea.dev/modules/plugins"
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/translation/i18n"
 	"gitea.dev/modules/util"
@@ -47,6 +51,37 @@ func AllLangs() []*LangType {
 	return allLangs
 }
 
+func mergeLocaleJSON(base, extra []byte) ([]byte, error) {
+	if len(extra) == 0 {
+		return base, nil
+	}
+	extraMap := map[string]any{}
+	if err := json.Unmarshal(extra, &extraMap); err != nil {
+		return nil, fmt.Errorf("unable to parse plugin locale: %w", err)
+	}
+	if len(base) == 0 {
+		return extra, nil
+	}
+	baseMap := map[string]any{}
+	if err := json.Unmarshal(base, &baseMap); err != nil {
+		return nil, fmt.Errorf("unable to parse base locale: %w", err)
+	}
+	mergeLocaleMap(baseMap, extraMap)
+	return json.Marshal(baseMap)
+}
+
+func mergeLocaleMap(base, extra map[string]any) {
+	for k, v := range extra {
+		if extraSub, ok := v.(map[string]any); ok {
+			if baseSub, ok := base[k].(map[string]any); ok {
+				mergeLocaleMap(baseSub, extraSub)
+				continue
+			}
+		}
+		base[k] = v
+	}
+}
+
 // InitLocales loads the locales
 func InitLocales(ctx context.Context) {
 	if lock != nil {
@@ -71,6 +106,33 @@ func InitLocales(ctx context.Context) {
 			localeData[name], err = options.Locale(name)
 			if err != nil {
 				log.Fatal("Failed to load %s locale file. %v", name, err)
+			}
+		}
+		for _, plugin := range plugins.All() {
+			if plugin.Locales == nil {
+				continue
+			}
+			entries, err := fs.ReadDir(plugin.Locales, ".")
+			if err != nil {
+				log.Error("Failed to list locales of plugin %s: %v", plugin.Name, err)
+				continue
+			}
+			for _, entry := range entries {
+				name := entry.Name()
+				if entry.IsDir() || !strings.HasPrefix(name, "locale_") || !strings.HasSuffix(name, ".json") {
+					continue
+				}
+				extra, err := fs.ReadFile(plugin.Locales, name)
+				if err != nil {
+					log.Error("Failed to read %s from plugin %s: %v", name, plugin.Name, err)
+					continue
+				}
+				merged, err := mergeLocaleJSON(localeData[name], extra)
+				if err != nil {
+					log.Error("Failed to merge %s from plugin %s: %v", name, plugin.Name, err)
+					continue
+				}
+				localeData[name] = merged
 			}
 		}
 

@@ -13,6 +13,7 @@ import (
 	user_model "gitea.dev/models/user"
 	"gitea.dev/modules/log"
 	"gitea.dev/modules/optional"
+	pluginsweb "gitea.dev/modules/plugins/web"
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/sitemap"
 	"gitea.dev/modules/structs"
@@ -40,7 +41,7 @@ func Home(ctx *context.Context) {
 	}
 
 	ctx.Data["PageIsHome"] = true
-	ctx.Data["PageTitleCommon"] = "Slophub"
+	pluginsweb.Emit(ctx, "web.home", nil)
 	ctx.Data["IsRepoIndexerEnabled"] = setting.Indexer.RepoIndexerEnabled
 	ctx.HTML(http.StatusOK, tplHome)
 }

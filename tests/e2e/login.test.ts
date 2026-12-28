@@ -5,7 +5,12 @@ import {apiCreateUser, loginUser, logout, randomString, signInWithPassword} from
 
 test('homepage', async ({page}) => {
   await page.goto('/');
-  await expect(page.getByRole('img', {name: 'Logo'})).toHaveAttribute('src', '/assets/img/logo.svg');
+  await expect(page.getByRole('link', {name: 'Home', exact: true}).locator('img')).toHaveAttribute('src', '/assets/img/logo.svg');
+  await expect(page.locator('link[rel="stylesheet"][href^="/assets/css/plugin-slophub-css."]')).toHaveCount(1);
+  await expect(page.locator('script[src^="/assets/js/plugin-slophub-js."]')).toHaveCount(1);
+  const themes = await page.request.get('/-/web-theme/list');
+  expect(themes.status()).toBe(200);
+  expect((await themes.json()).results).toContainEqual(expect.objectContaining({value: 'cyber'}));
 });
 
 test('login form and logout', async ({page}) => {

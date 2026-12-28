@@ -1,7 +1,7 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package misc
+package slophub
 
 import (
 	"errors"
@@ -10,12 +10,23 @@ import (
 	"net/http"
 	"time"
 
+	pluginsweb "gitea.dev/modules/plugins/web"
+	"gitea.dev/plugins/slophub/wallpaper"
 	"gitea.dev/services/context"
-	"gitea.dev/services/webtheme"
 )
 
-func Wallpapers(ctx *context.Context) {
-	names, err := webtheme.ListWallpapers()
+func registerRootRoutes(api *pluginsweb.RouteAPI) {
+	api.Router.Get("/-/web-theme/wallpapers", wallpapers)
+	api.Router.Get("/-/web-theme/wallpapers/{name}", wallpaperFile)
+}
+
+func registerAdminRoutes(api *pluginsweb.RouteAPI) {
+	api.Router.Post("/wallpapers", publishWallpaper)
+	api.Router.Delete("/wallpapers/{name}", removeWallpaper)
+}
+
+func wallpapers(ctx *context.Context) {
+	names, err := wallpaper.ListWallpapers()
 	if err != nil {
 		ctx.ServerError("ListWallpapers", err)
 		return
@@ -23,9 +34,9 @@ func Wallpapers(ctx *context.Context) {
 	ctx.JSON(http.StatusOK, names)
 }
 
-func Wallpaper(ctx *context.Context) {
+func wallpaperFile(ctx *context.Context) {
 	name := ctx.PathParam("name")
-	file, err := webtheme.OpenWallpaper(name)
+	file, err := wallpaper.OpenWallpaper(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		ctx.HTTPError(http.StatusNotFound)
 		return
@@ -42,7 +53,7 @@ func Wallpaper(ctx *context.Context) {
 	http.ServeContent(ctx.Resp, ctx.Req, name, time.Time{}, file)
 }
 
-func PublishWallpaper(ctx *context.Context) {
+func publishWallpaper(ctx *context.Context) {
 	file, header, err := ctx.Req.FormFile("file")
 	if err != nil {
 		ctx.HTTPError(http.StatusBadRequest)
@@ -58,8 +69,8 @@ func PublishWallpaper(ctx *context.Context) {
 		ctx.ServerError("Read wallpaper", err)
 		return
 	}
-	name, err := webtheme.PublishWallpaper(ctx, ctx.FormString("title"), data)
-	if errors.Is(err, webtheme.ErrWallpaperInvalid) {
+	name, err := wallpaper.PublishWallpaper(ctx, ctx.FormString("title"), data)
+	if errors.Is(err, wallpaper.ErrWallpaperInvalid) {
 		ctx.HTTPError(http.StatusBadRequest)
 		return
 	}
@@ -70,8 +81,8 @@ func PublishWallpaper(ctx *context.Context) {
 	ctx.JSON(http.StatusCreated, name)
 }
 
-func RemoveWallpaper(ctx *context.Context) {
-	err := webtheme.RemoveWallpaper(ctx.PathParam("name"))
+func removeWallpaper(ctx *context.Context) {
+	err := wallpaper.RemoveWallpaper(ctx.PathParam("name"))
 	if errors.Is(err, fs.ErrNotExist) {
 		ctx.HTTPError(http.StatusNotFound)
 		return

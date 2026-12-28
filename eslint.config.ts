@@ -1221,7 +1221,7 @@ export default defineConfig([
     languageOptions: {globals: globals.nodeBuiltin},
   },
   {
-    files: ['web_src/**/*'],
+    files: ['web_src/**/*', 'plugins/*/web_src/**/*'],
     languageOptions: {globals: {...globals.browser, ...globals.jquery}},
     rules: {
       'no-restricted-globals': [2, 'self', ...restrictedGlobals],

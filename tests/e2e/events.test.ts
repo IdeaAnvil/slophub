@@ -122,7 +122,8 @@ test.describe('events', () => {
     await page2.goto('/');
 
     // Verify page2 is logged in
-    await expect(page2.getByRole('link', {name: 'Sign In'})).toBeHidden();
+    const signIn = page2.getByRole('navigation', {name: 'Navigation Bar'}).getByRole('link', {name: 'Sign In'});
+    await expect(signIn).toBeHidden();
     // Wait until page2's event stream is connected, otherwise the logout event
     // can race the connection and be silently dropped.
     await expect(page2.locator('html[data-user-events-connected]')).toBeAttached();
@@ -131,7 +132,7 @@ test.describe('events', () => {
     await page1.goto('/user/logout');
 
     // page2 should be redirected via the logout event
-    await expect(page2.getByRole('link', {name: 'Sign In'})).toBeVisible();
+    await expect(signIn).toBeVisible();
 
     await context.close();
   });

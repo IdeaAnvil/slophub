@@ -112,7 +112,7 @@ RELEASE_ENV = GO="$(GO)" TAGS="$(TAGS)" LDFLAGS="$(LDFLAGS)" DIST="$(DIST)" VERS
 GO_TEST_PACKAGES ?= $(filter-out $(shell $(GO) list gitea.dev/modelmigration/...) gitea.dev/tests/integration/migration-test gitea.dev/tests gitea.dev/tests/integration,$(shell $(GO) list ./... | grep -v /vendor/))
 MIGRATE_TEST_PACKAGES ?= $(shell $(GO) list gitea.dev/modelmigration/...)
 
-FRONTEND_SOURCES := $(shell find web_src/js web_src/css -type f)
+FRONTEND_SOURCES := $(shell find web_src/js web_src/css -type f) $(shell find plugins -type f \( -path '*/web_src/*' -o -path '*/templates/*' \) 2>/dev/null)
 FRONTEND_CONFIGS := vite.config.ts tailwind.config.ts
 FRONTEND_DEST := public/assets/.vite/manifest.json
 FRONTEND_DEST_ENTRIES := public/assets/js public/assets/css public/assets/fonts public/assets/.vite
@@ -131,17 +131,19 @@ GO_LICENSE_FILE := assets/go-licenses.json
 
 TAR_EXCLUDES := .git data indexers queues log node_modules $(EXECUTABLE) $(DIST) $(MAKE_EVIDENCE_DIR) $(AIR_TMP_DIR)
 
-GO_DIRS := build cmd modelmigration models modules routers services tests tools
-WEB_DIRS := web_src/js web_src/css
+GO_DIRS := build cmd modelmigration models modules plugins routers services tests tools
+WEB_DIRS := web_src/js web_src/css $(wildcard plugins/*/web_src/js) $(wildcard plugins/*/web_src/css)
 
-ESLINT_FILES := web_src/js tools *.ts tests/e2e
-STYLELINT_FILES := web_src/css web_src/js/components/*.vue
-SPELLCHECK_FILES := $(GO_DIRS) $(WEB_DIRS) templates options/locale/locale_en-US.json .github $(wildcard *.go *.md *.yml *.yaml *.toml)
-EDITORCONFIG_FILES := templates .github/workflows options/locale/locale_en-US.json
+ESLINT_FILES := web_src/js tools *.ts tests/e2e $(wildcard plugins/*/web_src)
+STYLELINT_FILES := web_src/css web_src/js/components/*.vue plugins/*/web_src/css plugins/*/web_src/js/components/*.vue
+SPELLCHECK_FILES := $(GO_DIRS) $(WEB_DIRS) plugins templates options/locale/locale_en-US.json .github $(wildcard *.go *.md *.yml *.yaml *.toml)
+TEMPLATE_DIRS := templates $(wildcard plugins/*/templates)
+EDITORCONFIG_FILES := $(TEMPLATE_DIRS) .github/workflows options/locale/locale_en-US.json
 
 GO_SOURCES := $(wildcard *.go)
 GO_SOURCES += $(shell find $(GO_DIRS) -type f -name "*.go")
 GO_SOURCES += $(GENERATED_GO_DEST)
+PLUGIN_ASSETS := $(shell find plugins -type f \( -path '*/templates/*' -o -path '*/locales/*' -o -path '*/public/*' \) 2>/dev/null)
 
 ESLINT_CONCURRENCY ?= 2
 ESLINT_ARGS := --color --max-warnings=0 --concurrency $(ESLINT_CONCURRENCY)
@@ -198,7 +200,7 @@ clean: ## delete backend and integration files
 .PHONY: fmt
 fmt: ## format the Go and template code
 	$(GO) run $(GOLANGCI_LINT_PACKAGE) fmt
-	$(eval TEMPLATES := $(shell find templates -type f -name '*.tmpl'))
+	$(eval TEMPLATES := $(shell find $(TEMPLATE_DIRS) -type f -name '*.tmpl'))
 	@# strip whitespace after '{{' or '(' and before '}}' or ')' unless there is only
 	@# whitespace before it
 	@$(SED_INPLACE) \
@@ -208,7 +210,7 @@ fmt: ## format the Go and template code
 
 .PHONY: fmt-check
 fmt-check: fmt
-	@diff=$$(git diff --color=always $(GO_SOURCES) templates); \
+	@diff=$$(git diff --color=always $(GO_SOURCES) $(TEMPLATE_DIRS)); \
 	if [ -n "$$diff" ]; then \
 	  echo "Please run 'make fmt' and commit the result:"; \
 	  printf "%s" "$${diff}"; \
@@ -353,7 +355,7 @@ lint-shell: ## lint shell scripts
 .PHONY: lint-templates
 lint-templates: .venv node_modules ## lint template files
 	@node tools/lint-templates-svg.ts
-	@uv run --frozen djlint $(shell find templates -type f -iname '*.tmpl')
+	@uv run --frozen djlint $(shell find $(TEMPLATE_DIRS) -type f -iname '*.tmpl')
 
 .PHONY: lint-yaml
 lint-yaml: .venv ## lint yaml files
@@ -511,7 +513,7 @@ generate-go: $(TAGS_PREREQ)
 security-check:
 	go run $(GOVULNCHECK_PACKAGE) -show color ./... || true
 
-$(EXECUTABLE): $(GO_SOURCES) $(TAGS_PREREQ)
+$(EXECUTABLE): $(GO_SOURCES) $(PLUGIN_ASSETS) $(TAGS_PREREQ)
 	CGO_ENABLED="$(CGO_ENABLED)" CGO_CFLAGS="$(CGO_CFLAGS)" $(GO) build -v $(EXTRA_GOFLAGS) -tags '$(TAGS)' -ldflags '-s -w $(LDFLAGS)' -o $@
 
 $(DIST_DIRS):
@@ -642,8 +644,12 @@ generate-emoji: ## update emoji data from Unicode
 	$(GO) run build/generate-emoji.go
 
 .PHONY: generate-images
-generate-images: | node_modules ## generate images
+generate-images: generate-plugin-assets | node_modules ## generate images
 	cd tools && node generate-images.ts $(TAGS)
+
+.PHONY: generate-plugin-assets
+generate-plugin-assets: | node_modules
+	@for generator in $(wildcard plugins/*/tools/generate-assets.ts); do node "$$generator" || exit 1; done
 
 .PHONY: generate-codemirror-languages
 generate-codemirror-languages: | node_modules ## generate codemirror languages

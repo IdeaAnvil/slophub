@@ -98,7 +98,7 @@ const svgs = {
   'gitea-double-chevron-right': giteaDoubleChevronRight,
   'gitea-empty-checkbox': giteaEmptyCheckbox,
   'gitea-exclamation': giteaExclamation,
-  'gitea-favicon': giteaFavicon,
+  'gitea-favicon': document.querySelector('#repo-action-view')?.getAttribute('data-favicon') || giteaFavicon,
   'gitea-running': giteaRunning,
   'octicon-archive': octiconArchive,
   'octicon-arrow-left': octiconArrowLeft,
