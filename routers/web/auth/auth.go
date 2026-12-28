@@ -11,7 +11,6 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
-	"slices"
 	"strings"
 
 	audit_model "gitea.dev/models/audit"
@@ -22,6 +21,7 @@ import (
 	"gitea.dev/modules/httplib"
 	"gitea.dev/modules/log"
 	"gitea.dev/modules/optional"
+	pluginsweb "gitea.dev/modules/plugins/web"
 	"gitea.dev/modules/session"
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/templates"
@@ -514,7 +514,7 @@ func prepareSignUpPageData(ctx *context.Context) bool {
 	ctx.Data["Title"] = ctx.Tr("sign_up")
 	ctx.Data["SignUpLink"] = setting.AppSubURL + "/user/sign_up"
 	ctx.Data["PageIsSignUp"] = true
-	ctx.Data["SloppyAvatars"] = user_model.SloppyAvatars
+	pluginsweb.Emit(ctx, "auth.signup.page", nil)
 	ctx.Data["EnableSSPI"] = auth.IsSSPIEnabled(ctx)
 
 	hasUsers, err := user_model.HasUsers(ctx)
@@ -557,8 +557,8 @@ func SignUpPost(ctx *context.Context) {
 	}
 
 	form := web.GetForm[*forms.RegisterForm](ctx)
-	if form.AvatarPreset != "" && !slices.Contains(user_model.SloppyAvatars, form.AvatarPreset) {
-		ctx.Status(http.StatusBadRequest)
+	pluginsweb.Emit(ctx, "auth.signup.validate", nil)
+	if ctx.Written() {
 		return
 	}
 
@@ -618,12 +618,7 @@ func SignUpPost(ctx *context.Context) {
 	if !createUserInContext(ctx, tplSignUp, form, u, nil, nil) {
 		return
 	}
-	if form.AvatarPreset != "" {
-		if err := user_service.UploadSloppyAvatar(ctx, u, form.AvatarPreset); err != nil {
-			log.Error("Failed to set Sloppy avatar for user %d: %v", u.ID, err)
-			ctx.Flash.Error(ctx.Tr("settings.sloppy_avatar_failed"))
-		}
-	}
+	pluginsweb.Emit(ctx, "auth.signup.created", u)
 	if !handleUserCreated(ctx, u, nil) {
 		return
 	}

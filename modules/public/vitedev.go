@@ -171,6 +171,7 @@ func IsViteDevRequest(req *http.Request) bool {
 	// local source requests (VITE-DEV-SERVER-SECURITY: don't serve sensitive files outside the allowed paths)
 	if strings.HasPrefix(path, "/node_modules/") ||
 		strings.HasPrefix(path, "/public/assets/") ||
+		strings.HasPrefix(path, "/plugins/") ||
 		strings.HasPrefix(path, "/web_src/") {
 		return true
 	}

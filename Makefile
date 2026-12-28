@@ -112,7 +112,7 @@ RELEASE_ENV = GO="$(GO)" TAGS="$(TAGS)" LDFLAGS="$(LDFLAGS)" DIST="$(DIST)" VERS
 GO_TEST_PACKAGES ?= $(filter-out $(shell $(GO) list gitea.dev/modelmigration/...) gitea.dev/tests/integration/migration-test gitea.dev/tests gitea.dev/tests/integration,$(shell $(GO) list ./... | grep -v /vendor/))
 MIGRATE_TEST_PACKAGES ?= $(shell $(GO) list gitea.dev/modelmigration/...)
 
-FRONTEND_SOURCES := $(shell find web_src/js web_src/css -type f)
+FRONTEND_SOURCES := $(shell find web_src/js web_src/css -type f) $(shell find plugins -type f \( -path '*/web_src/*' -o -path '*/templates/*' \) 2>/dev/null)
 FRONTEND_CONFIGS := vite.config.ts tailwind.config.ts
 FRONTEND_DEST := public/assets/.vite/manifest.json
 FRONTEND_DEST_ENTRIES := public/assets/js public/assets/css public/assets/fonts public/assets/.vite
@@ -132,11 +132,11 @@ GO_LICENSE_FILE := assets/go-licenses.json
 TAR_EXCLUDES := .git data indexers queues log node_modules $(EXECUTABLE) $(DIST) $(MAKE_EVIDENCE_DIR) $(AIR_TMP_DIR)
 
 GO_DIRS := build cmd modelmigration models modules routers services tests tools
-WEB_DIRS := web_src/js web_src/css
+WEB_DIRS := web_src/js web_src/css $(wildcard plugins/*/web_src/js) $(wildcard plugins/*/web_src/css)
 
-ESLINT_FILES := web_src/js tools *.ts tests/e2e
-STYLELINT_FILES := web_src/css web_src/js/components/*.vue
-SPELLCHECK_FILES := $(GO_DIRS) $(WEB_DIRS) templates options/locale/locale_en-US.json .github $(wildcard *.go *.md *.yml *.yaml *.toml)
+ESLINT_FILES := web_src/js tools *.ts tests/e2e $(wildcard plugins/*/web_src)
+STYLELINT_FILES := web_src/css web_src/js/components/*.vue plugins/*/web_src/css plugins/*/web_src/js/components/*.vue
+SPELLCHECK_FILES := $(GO_DIRS) $(WEB_DIRS) plugins templates options/locale/locale_en-US.json .github $(wildcard *.go *.md *.yml *.yaml *.toml)
 EDITORCONFIG_FILES := templates .github/workflows options/locale/locale_en-US.json
 
 GO_SOURCES := $(wildcard *.go)

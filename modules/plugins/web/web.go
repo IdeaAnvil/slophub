@@ -1,0 +1,45 @@
+// Copyright 2026 The Gitea Authors. All rights reserved.
+// SPDX-License-Identifier: MIT
+
+package web
+
+import (
+	"gitea.dev/modules/plugins"
+	webmodule "gitea.dev/modules/web"
+	"gitea.dev/services/context"
+)
+
+type RouteAPI struct {
+	Router               *webmodule.Router
+	ReqSignIn            any
+	ReqSignOut           any
+	OptSignIn            any
+	CrossOriginProtect   any
+	AdminReq             any
+	ReqRepoActionsReader any
+	MustEnableActions    any
+}
+
+func OnRoutes(point string, handler func(*RouteAPI)) {
+	plugins.OnRoutes(point, func(api any) {
+		handler(api.(*RouteAPI))
+	})
+}
+
+func EmitRoutes(point string, api *RouteAPI) {
+	plugins.EmitRoutes(point, api)
+}
+
+func On(event string, handler func(ctx *context.Context, payload any)) {
+	plugins.On(event, func(ctx, payload any) {
+		webCtx, ok := ctx.(*context.Context)
+		if !ok {
+			return
+		}
+		handler(webCtx, payload)
+	})
+}
+
+func Emit(ctx *context.Context, event string, payload any) {
+	plugins.Emit(ctx, event, payload)
+}

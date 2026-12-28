@@ -55,9 +55,8 @@ import (
 )
 
 const (
-	tplPullArtifacts templates.TplName = "repo/pulls/artifacts"
-	tplPullCommits   templates.TplName = "repo/pulls/commits"
-	tplPullFiles     templates.TplName = "repo/pulls/files"
+	tplPullCommits templates.TplName = "repo/pulls/commits"
+	tplPullFiles   templates.TplName = "repo/pulls/files"
 
 	pullRequestTemplateKey = "PullRequestTemplate"
 )
@@ -630,7 +629,8 @@ func GetPullCommits(ctx *context.Context) {
 	ctx.JSON(http.StatusOK, resp)
 }
 
-func preparePullTab(ctx *context.Context) *pullRequestViewInfo {
+// PreparePullRequestTab prepares common template data for custom pull request tabs.
+func PreparePullRequestTab(ctx *context.Context) *pullRequestViewInfo {
 	ctx.Data["PageIsPullList"] = true
 	issue, ok := getPullInfo(ctx)
 	if !ok {
@@ -646,31 +646,9 @@ func preparePullTab(ctx *context.Context) *pullRequestViewInfo {
 	return info
 }
 
-func ViewPullArtifacts(ctx *context.Context) {
-	ctx.Data["PageIsPullArtifacts"] = true
-	info := preparePullTab(ctx)
-	if info == nil {
-		return
-	}
-	compare := info.CompareInfo
-	artifacts := []map[string]string{}
-	if ctx.Repo.Permission.CanRead(unit.TypeCode) && compare.CompareBase != "" && compare.HeadCommitID != "" {
-		tree, err := gitdiff.GetDiffTree(ctx, ctx.Repo.GitRepo, false, compare.CompareBase, compare.HeadCommitID)
-		if err != nil {
-			ctx.ServerError("GetDiffTree", err)
-			return
-		}
-		for _, file := range tree.Files {
-			name, found := strings.CutPrefix(file.HeadPath, ".slophub/artifacts/")
-			if !found || !file.HeadMode.IsRegular() || !strings.HasSuffix(strings.ToLower(name), ".html") {
-				continue
-			}
-			artifacts = append(artifacts, map[string]string{"name": name, "blob": file.HeadBlobID})
-		}
-	}
-	ctx.Data["PullArtifacts"] = artifacts
-	ctx.Data["ArtifactCommit"] = compare.HeadCommitID
-	ctx.HTML(http.StatusOK, tplPullArtifacts)
+// PullRequest returns the pull request represented by the tab info.
+func (prInfo *pullRequestViewInfo) PullRequest() *issues_model.PullRequest {
+	return prInfo.issue.PullRequest
 }
 
 // ViewPullCommits show commits for a pull request

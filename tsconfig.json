@@ -8,6 +8,8 @@
     "${configDir}/tools/**/.*",
     "${configDir}/web_src/js/**/*",
     "${configDir}/web_src/js/**/.*",
+    "${configDir}/plugins/*/web_src/**/*",
+    "${configDir}/plugins/*/web_src/**/.*",
   ],
   "compilerOptions": {
     "target": "es2022",

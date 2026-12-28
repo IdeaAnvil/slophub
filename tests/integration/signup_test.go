@@ -17,6 +17,7 @@ import (
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/test"
 	"gitea.dev/modules/translation"
+	"gitea.dev/plugins/slophub"
 	"gitea.dev/tests"
 
 	"github.com/stretchr/testify/assert"
@@ -28,7 +29,7 @@ func TestSignup(t *testing.T) {
 	defer test.MockVariableValue(&setting.Service.EnableCaptcha, false)()
 
 	page := MakeRequest(t, NewRequest(t, "GET", "/user/sign_up"), http.StatusOK)
-	assert.Equal(t, len(user_model.SloppyAvatars), NewHTMLParser(t, page.Body).Find("input[name=avatar_preset]").Length())
+	assert.Equal(t, len(slophub.SloppyAvatars), NewHTMLParser(t, page.Body).Find("input[name=avatar_preset]").Length())
 	req := NewRequestWithValues(t, "POST", "/user/sign_up", map[string]string{
 		"avatar_preset": "helmet",
 		"user_name":     "exampleUser",

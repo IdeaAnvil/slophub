@@ -15,6 +15,7 @@ import (
 	user_model "gitea.dev/models/user"
 	"gitea.dev/modules/avatar"
 	"gitea.dev/modules/public"
+	"gitea.dev/plugins/slophub"
 	"gitea.dev/tests"
 
 	"github.com/stretchr/testify/assert"
@@ -26,8 +27,8 @@ func TestUserAvatar(t *testing.T) {
 	session := loginUser(t, "user2")
 
 	page := session.MakeRequest(t, NewRequest(t, "GET", "/user/settings"), http.StatusOK)
-	assert.Equal(t, len(user_model.SloppyAvatars), NewHTMLParser(t, page.Body).Find(".sloppy-avatars button[name=source]").Length())
-	for _, name := range user_model.SloppyAvatars {
+	assert.Equal(t, len(slophub.SloppyAvatars), NewHTMLParser(t, page.Body).Find(".sloppy-avatars button[name=source]").Length())
+	for _, name := range slophub.SloppyAvatars {
 		data, err := public.AssetFS().ReadFile("assets/img/sloppy-" + name + ".png")
 		require.NoError(t, err)
 		_, err = png.Decode(bytes.NewReader(data))

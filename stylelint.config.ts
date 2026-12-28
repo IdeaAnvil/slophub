@@ -1,3 +1,4 @@
+import {globSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import type {Config} from 'stylelint';
 
@@ -5,6 +6,7 @@ const cssVarFiles = [
   fileURLToPath(new URL('web_src/css/base.css', import.meta.url)),
   fileURLToPath(new URL('web_src/css/themes/theme-gitea-light.css', import.meta.url)),
   fileURLToPath(new URL('web_src/css/themes/theme-gitea-dark.css', import.meta.url)),
+  ...globSync('plugins/*/web_src/css/**/*.css', {cwd: fileURLToPath(new URL('.', import.meta.url))}).map((path) => fileURLToPath(new URL(path, import.meta.url))),
 ];
 
 export default {

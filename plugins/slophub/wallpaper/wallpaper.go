@@ -1,7 +1,7 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package webtheme
+package wallpaper
 
 import (
 	"bytes"
@@ -19,8 +19,8 @@ import (
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/storage"
 
-	_ "golang.org/x/image/webp" // Register WebP for image.Decode.
-	_ "image/png"               // Register PNG for image.Decode.
+	_ "golang.org/x/image/webp"
+	_ "image/png"
 )
 
 const wallpaperTitlePattern = `[a-zA-Z0-9_][a-zA-Z0-9_-]{0,59}`
@@ -68,7 +68,6 @@ func PublishWallpaper(ctx context.Context, title string, data []byte) (string, e
 	if err != nil {
 		return "", ErrWallpaperInvalid
 	}
-	// Strip metadata before publishing to visitors.
 	var buf bytes.Buffer
 	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 90}); err != nil {
 		return "", err

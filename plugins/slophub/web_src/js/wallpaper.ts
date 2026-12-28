@@ -1,5 +1,5 @@
-import {DELETE, GET, POST} from '../modules/fetch.ts';
-import {localUserSettings} from '../modules/user-settings.ts';
+import {DELETE, GET, POST} from '../../../../web_src/js/modules/fetch.ts';
+import {localUserSettings} from '../../../../web_src/js/modules/user-settings.ts';
 
 type Wallpaper = {scene: string, opacity: string, image: Blob | string};
 

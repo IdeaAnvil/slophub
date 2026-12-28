@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {globSync, readFileSync} from 'node:fs';
 import {parse} from 'postcss';
 import plugin from 'tailwindcss/plugin.js';
 import type {Config} from 'tailwindcss';
@@ -17,8 +17,12 @@ function extractRootVars(css: string) {
   return Array.from(vars);
 }
 
+const themeVarFiles = [
+  'plugins/*/web_src/css/themes/base/brand.css',
+  'plugins/*/web_src/css/themes/*.css',
+].flatMap((pattern) => globSync(pattern, {cwd: import.meta.dirname}));
 const vars = extractRootVars([
-  readFileSync(new URL('web_src/css/themes/base/brand.css', import.meta.url), 'utf8'),
+  ...themeVarFiles.map((path) => readFileSync(new URL(path, import.meta.url), 'utf8')),
   readFileSync(new URL('web_src/css/themes/theme-gitea-light.css', import.meta.url), 'utf8'),
   readFileSync(new URL('web_src/css/themes/theme-gitea-dark.css', import.meta.url), 'utf8'),
 ].join('\n'));
@@ -31,6 +35,8 @@ export default {
     './{build,models,modules,routers,services}/**/*.go',
     './templates/**/*.tmpl',
     './web_src/js/**/*.{ts,js,vue}',
+    './plugins/*/templates/**/*.tmpl',
+    './plugins/*/web_src/**/*.{ts,js,vue}',
   ].filter(Boolean as unknown as <T>(x: T | boolean) => x is T),
   blocklist: [
     // classes that don't work without CSS variables from "@tailwind base" which we don't use

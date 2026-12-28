@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, shallowRef} from 'vue';
 import type {Architecture} from '../modules/archify.ts';
-import SvgIcon from './SvgIcon.vue';
+import SvgIcon from '../../../../../web_src/js/components/SvgIcon.vue';
 
 const props = defineProps<{graph: Architecture, mode: 'before' | 'after' | 'diff'}>();
 const selection = defineModel<string>({required: true});

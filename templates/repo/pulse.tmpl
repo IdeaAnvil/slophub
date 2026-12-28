@@ -28,7 +28,7 @@
 				{{if gt .Activity.MergedPRPerc 0}}
 					<a href="#merged-pull-requests" class="table-cell tiny tw-bg-purple" style="width: {{.Activity.MergedPRPerc}}%"></a>
 				{{end}}
-				<a href="#proposed-pull-requests" class="table-cell tiny tw-bg-primary"></a>
+				<a href="#proposed-pull-requests" class="table-cell tiny tw-bg-green"></a>
 			</div>
 			{{else}}
 			<div class="stats-table">
@@ -45,7 +45,7 @@
 				{{if gt .Activity.ClosedIssuePerc 0}}
 					<a href="#closed-issues" class="table-cell tiny tw-bg-red" style="width: {{.Activity.ClosedIssuePerc}}%"></a>
 				{{end}}
-				<a href="#new-issues" class="table-cell tiny tw-bg-primary"></a>
+				<a href="#new-issues" class="table-cell tiny tw-bg-green"></a>
 			</div>
 			{{else}}
 			<div class="stats-table">
@@ -63,7 +63,7 @@
 			{{ctx.Locale.TrN .Activity.MergedPRCount "repo.activity.merged_prs_count_1" "repo.activity.merged_prs_count_n"}}
 		</a>
 		<a href="#proposed-pull-requests" class="ui attached segment text center">
-			<span class="tw-text-primary">{{svg "octicon-git-branch"}}</span> <strong>{{.Activity.OpenedPRCount}}</strong><br>
+			<span class="tw-text-green">{{svg "octicon-git-branch"}}</span> <strong>{{.Activity.OpenedPRCount}}</strong><br>
 			{{ctx.Locale.TrN .Activity.OpenedPRCount "repo.activity.opened_prs_count_1" "repo.activity.opened_prs_count_n"}}
 		</a>
 	{{end}}
@@ -73,7 +73,7 @@
 			{{ctx.Locale.TrN .Activity.ClosedIssueCount "repo.activity.closed_issues_count_1" "repo.activity.closed_issues_count_n"}}
 		</a>
 		<a href="#new-issues" class="ui attached segment text center">
-			<span class="tw-text-primary">{{svg "octicon-issue-opened"}}</span> <strong>{{.Activity.OpenedIssueCount}}</strong><br>
+			<span class="tw-text-green">{{svg "octicon-issue-opened"}}</span> <strong>{{.Activity.OpenedIssueCount}}</strong><br>
 			{{ctx.Locale.TrN .Activity.OpenedIssueCount "repo.activity.new_issues_count_1" "repo.activity.new_issues_count_n"}}
 		</a>
 	{{end}}
@@ -122,7 +122,7 @@
 	<div class="list">
 		{{range .Activity.PublishedReleases}}
 			<p class="desc">
-				<span class="ui primary label">{{ctx.Locale.Tr "repo.activity.published_release_label"}}</span>
+				<span class="ui green label">{{ctx.Locale.Tr "repo.activity.published_release_label"}}</span>
 				{{.TagName}}
 				{{if not .IsTag}}
 					<a class="title" href="{{$.RepoLink}}/src/{{.TagName | PathEscapeSegments}}">{{.Title | ctx.RenderUtils.RenderIssueSimpleTitle}}</a>
@@ -163,7 +163,7 @@
 	<div class="list">
 		{{range .Activity.OpenedPRs}}
 			<p class="desc">
-				<span class="ui primary label">{{ctx.Locale.Tr "repo.activity.opened_prs_label"}}</span>
+				<span class="ui green label">{{ctx.Locale.Tr "repo.activity.opened_prs_label"}}</span>
 				#{{.Index}} <a class="title" href="{{$.RepoLink}}/pulls/{{.Index}}">{{.Issue.Title | ctx.RenderUtils.RenderIssueSimpleTitle}}</a>
 				{{DateUtils.TimeSince .Issue.CreatedUnix}}
 			</p>
@@ -201,7 +201,7 @@
 	<div class="list">
 		{{range .Activity.OpenedIssues}}
 			<p class="desc">
-				<span class="ui primary label">{{ctx.Locale.Tr "repo.activity.new_issue_label"}}</span>
+				<span class="ui green label">{{ctx.Locale.Tr "repo.activity.new_issue_label"}}</span>
 				#{{.Index}} <a class="title" href="{{$.RepoLink}}/issues/{{.Index}}">{{.Title | ctx.RenderUtils.RenderIssueSimpleTitle}}</a>
 				{{DateUtils.TimeSince .CreatedUnix}}
 			</p>
@@ -217,7 +217,7 @@
 	<div class="list">
 		{{range .Activity.UnresolvedIssues}}
 			<p class="desc">
-				<span class="ui primary label">{{ctx.Locale.Tr "repo.activity.unresolved_conv_label"}}</span>
+				<span class="ui green label">{{ctx.Locale.Tr "repo.activity.unresolved_conv_label"}}</span>
 				#{{.Index}}
 				{{if .IsPull}}
 				<a class="title" href="{{$.RepoLink}}/pulls/{{.Index}}">{{.Title | ctx.RenderUtils.RenderIssueSimpleTitle}}</a>

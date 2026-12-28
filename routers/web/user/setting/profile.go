@@ -21,6 +21,8 @@ import (
 	"gitea.dev/modules/git/gitrepo"
 	"gitea.dev/modules/log"
 	"gitea.dev/modules/optional"
+	"gitea.dev/modules/plugins"
+	pluginsweb "gitea.dev/modules/plugins/web"
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/structs"
 	"gitea.dev/modules/templates"
@@ -42,19 +44,13 @@ const (
 	tplSettingsRepositories templates.TplName = "user/settings/repos"
 )
 
-func prepareProfileSettings(ctx *context.Context) {
-	disableGravatar := setting.Config().Picture.DisableGravatar.Value(ctx)
-	ctx.Data["PageIsSettingsProfile"] = true
-	ctx.Data["SloppyAvatars"] = user_model.SloppyAvatars
-	ctx.Data["AllowedUserVisibilityModes"] = setting.Service.AllowedUserVisibilityModesSlice.ToVisibleTypeSlice()
-	ctx.Data["DisableGravatar"] = disableGravatar
-	ctx.Data["CurrentSloppy"] = user_service.CurrentSloppyAvatar(ctx.Doer, disableGravatar)
-}
-
 // Profile render user's profile page
 func Profile(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("settings.profile")
-	prepareProfileSettings(ctx)
+	ctx.Data["PageIsSettingsProfile"] = true
+	ctx.Data["AllowedUserVisibilityModes"] = setting.Service.AllowedUserVisibilityModesSlice.ToVisibleTypeSlice()
+	ctx.Data["DisableGravatar"] = setting.Config().Picture.DisableGravatar.Value(ctx)
+	pluginsweb.Emit(ctx, "user.profile.settings", nil)
 
 	ctx.HTML(http.StatusOK, tplSettingsProfile)
 }
@@ -62,7 +58,10 @@ func Profile(ctx *context.Context) {
 // ProfilePost response for change user's profile
 func ProfilePost(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("settings_title")
-	prepareProfileSettings(ctx)
+	ctx.Data["PageIsSettingsProfile"] = true
+	ctx.Data["AllowedUserVisibilityModes"] = setting.Service.AllowedUserVisibilityModesSlice.ToVisibleTypeSlice()
+	ctx.Data["DisableGravatar"] = setting.Config().Picture.DisableGravatar.Value(ctx)
+	pluginsweb.Emit(ctx, "user.profile.settings", nil)
 
 	if ctx.HasError() {
 		ctx.HTML(http.StatusOK, tplSettingsProfile)
@@ -176,9 +175,11 @@ func UpdateAvatarSetting(ctx *context.Context, form *forms.AvatarForm, ctxUser *
 // AvatarPost response for change user's avatar request
 func AvatarPost(ctx *context.Context) {
 	form := web.GetForm[*forms.AvatarForm](ctx)
+	request := &plugins.AvatarPostRequest{Source: form.Source}
+	pluginsweb.Emit(ctx, "user.avatar.post", request)
 	var err error
-	if preset, ok := strings.CutPrefix(form.Source, "sloppy-"); ok {
-		err = user_service.UploadSloppyAvatar(ctx, ctx.Doer, preset)
+	if request.Handled {
+		err = request.Err
 	} else {
 		err = UpdateAvatarSetting(ctx, form, ctx.Doer)
 	}

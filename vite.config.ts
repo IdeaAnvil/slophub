@@ -28,6 +28,18 @@ const themes: Record<string, string> = {};
 for (const path of globSync('web_src/css/themes/*.css', {cwd: import.meta.dirname})) {
   themes[parse(path).name] = join(import.meta.dirname, path);
 }
+const pluginInputs: Record<string, string> = {};
+for (const path of globSync('plugins/*/web_src/js/index.ts', {cwd: import.meta.dirname})) {
+  const name = path.split('/')[1];
+  pluginInputs[`plugin-${name}-js`] = join(import.meta.dirname, path);
+}
+for (const path of globSync('plugins/*/web_src/css/index.css', {cwd: import.meta.dirname})) {
+  const name = path.split('/')[1];
+  pluginInputs[`plugin-${name}-css`] = join(import.meta.dirname, path);
+}
+for (const path of globSync('plugins/*/web_src/css/themes/*.css', {cwd: import.meta.dirname})) {
+  pluginInputs[parse(path).name] = join(import.meta.dirname, path);
+}
 
 function failOnWarningsPlugin(): Rolldown.Plugin {
   let warningCount = 0;
@@ -238,6 +250,7 @@ export default defineConfig(commonViteOpts({
         'node_modules',
         'public',
         'web_src',
+        'plugins',
         // do not add any other directories here, unless you are absolutely sure it's safe to expose them to the public
       ],
     },
@@ -263,6 +276,7 @@ export default defineConfig(commonViteOpts({
         'user-events.sharedworker': join(import.meta.dirname, 'web_src/js/user-events.sharedworker.ts'),
         devtest: join(import.meta.dirname, 'web_src/css/devtest.css'),
         ...themes,
+        ...pluginInputs,
       },
       output: {
         // HINT: VITE-OUTPUT-DIR: all outputted JS files are in "js" directory

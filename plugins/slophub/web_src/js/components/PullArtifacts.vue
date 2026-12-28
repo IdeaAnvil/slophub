@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {onMounted, onUnmounted, shallowRef} from 'vue';
-import SvgIcon from './SvgIcon.vue';
+import SvgIcon from '../../../../../web_src/js/components/SvgIcon.vue';
 import ArchifyPreview from './ArchifyPreview.vue';
 import {parseArchitecture, type Architecture} from '../modules/archify.ts';
-import {GET} from '../modules/fetch.ts';
+import {GET} from '../../../../../web_src/js/modules/fetch.ts';
 
 const props = defineProps<{
   locale: Record<string, string>,

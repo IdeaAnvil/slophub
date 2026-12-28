@@ -45,7 +45,10 @@ type ThemeMetaInfo struct {
 }
 
 func (info *ThemeMetaInfo) PublicAssetURI() string {
-	return public.AssetURI("web_src/css/themes/theme-" + url.PathEscape(info.InternalName) + ".css")
+	if public.IsViteDevMode() {
+		return public.AssetURI("web_src/css/themes/theme-" + url.PathEscape(info.InternalName) + ".css")
+	}
+	return setting.StaticURLPrefix + "/assets/css/" + url.PathEscape(info.FileName)
 }
 
 func (info *ThemeMetaInfo) GetDescription() string {
